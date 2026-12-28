@@ -15,6 +15,13 @@ public class UserRepository(PacificDbContext context) : IUserRepository
         context.Customers.AsNoTracking()
             .SingleOrDefaultAsync(customer => customer.CustomerId == customerId, cancellationToken);
 
+    // The database's collation ignores case.
+    public Task<Customer?> FindCustomerByNameAsync(string name, CancellationToken cancellationToken = default) =>
+        context.Customers.AsNoTracking()
+            .Where(customer => customer.Name == name)
+            .OrderBy(customer => customer.CustomerId)
+            .FirstOrDefaultAsync(cancellationToken);
+
     public async Task AddUserAsync(User user, CancellationToken cancellationToken = default)
     {
         context.Users.Add(user);
