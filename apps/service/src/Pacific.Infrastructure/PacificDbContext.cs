@@ -21,6 +21,8 @@ public class PacificDbContext(DbContextOptions<PacificDbContext> options) : DbCo
     {
         modelBuilder.Entity<Customer>().ToTable("Customers").HasKey(customer => customer.CustomerId);
         modelBuilder.Entity<User>().ToTable("Users").HasKey(user => user.UserId);
+        // A view of PasswordHash and PepperKeyId, which are the columns.
+        modelBuilder.Entity<User>().Ignore(user => user.Password);
     }
 
     // datetime2 carries no time zone, so convert local times before they are written and mark

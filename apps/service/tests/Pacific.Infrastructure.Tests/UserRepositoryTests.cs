@@ -32,8 +32,7 @@ public class UserRepositoryTests(TestDatabase database) : IClassFixture<TestData
     {
         var customer = await AddCustomerAsync();
         var user = NewUser(customer, "Ada.Lovelace");
-        user.PasswordHash = [.. Enumerable.Range(0, 512).Select(i => (byte)i)];
-        user.PepperKeyId = "k1";
+        user.Password = new([.. Enumerable.Range(0, 512).Select(i => (byte)i)], "k1");
         user.SecurityStamp = "stamp-1";
         user.AccessFailedCount = 3;
         user.LockoutEndUtc = new DateTime(2030, 1, 2, 3, 4, 5, DateTimeKind.Utc);
@@ -86,7 +85,7 @@ public class UserRepositoryTests(TestDatabase database) : IClassFixture<TestData
         Assert.NotNull(changed);
         changed.AccessFailedCount = 5;
         changed.LockoutEndUtc = new DateTime(2030, 1, 1, 0, 1, 0, DateTimeKind.Utc);
-        changed.PepperKeyId = "k2";
+        changed.Password = new([4, 5, 6], "k2");
         await repository.UpdateUserAsync(changed, Cancellation);
 
         await using var readContext = database.CreateContext();
@@ -157,8 +156,7 @@ public class UserRepositoryTests(TestDatabase database) : IClassFixture<TestData
     {
         CustomerId = customer.CustomerId,
         UserName = userName,
-        PasswordHash = [1, 2, 3],
-        PepperKeyId = "k1",
+        Password = new([1, 2, 3], "k1"),
         SecurityStamp = "stamp",
     };
 }

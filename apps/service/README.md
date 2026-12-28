@@ -16,6 +16,35 @@ Shared build settings live in `Directory.Build.props`. Package versions are mana
 - .NET 10 SDK
 - SQL Server, for the tests. The API doesn't connect to it yet.
 
+## Pepper key
+
+Stored password hashes are encrypted with a pepper key, which only the API has. The API doesn't start unless the current key is configured. Never commit a key.
+
+| Setting | Value |
+|---|---|
+| `Auth__Pepper__CurrentKeyId` | the id of the key that new hashes use, 64 characters at most |
+| `Auth__Pepper__Keys__<id>` | that key: 32 random bytes, base64 encoded |
+
+To create a local key, run one of these from `apps/service`.
+
+Store it in [user secrets](https://learn.microsoft.com/aspnet/core/security/app-secrets), which are kept in your home directory and read only in the Development environment (which `dotnet run` and `./run.sh start` use):
+
+```sh
+dotnet user-secrets --project src/Pacific.Api set Auth:Pepper:CurrentKeyId local
+dotnet user-secrets --project src/Pacific.Api set Auth:Pepper:Keys:local "$(openssl rand -base64 32)"
+```
+
+Or set environment variables, which override user secrets:
+
+```sh
+export Auth__Pepper__CurrentKeyId=local
+export Auth__Pepper__Keys__local="$(openssl rand -base64 32)"
+```
+
+That makes a new key in each shell. Once you have stored passwords, keep the key: they can't be verified without it. User secrets keep it for you.
+
+The tests make up their own key, so they don't need one.
+
 ## Database
 
 The `Pacific` database is created by the scripts in [`databases/identity/`](../../databases/identity/README.md).
@@ -41,6 +70,8 @@ Run these from `apps/service`.
 ./run.sh build  # build the solution and run the tests
 ./run.sh clean  # remove bin and obj from every src and tests project
 ```
+
+`start` returns once the API is listening, and fails if it stops first or port 5186 is already in use. It needs `ss`, so it runs on Linux.
 
 The individual `dotnet` commands are below.
 
