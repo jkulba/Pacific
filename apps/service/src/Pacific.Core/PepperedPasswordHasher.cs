@@ -19,6 +19,12 @@ public sealed class PepperedPasswordHasher(PepperKeys keys)
     private readonly PasswordHasher<object> _hasher =
         new(Options.Create(new PasswordHasherOptions { IterationCount = IterationCount }));
 
+    // A value that no password is checked against for real. Made on first use.
+    private HashedPassword? _decoy;
+
+    /// <summary>Does the work of <see cref="Verify"/> when there is no stored value to check.</summary>
+    public void VerifyNothing(string password) => Verify(_decoy ??= Hash("no user has this password"), password);
+
     /// <summary>Does not apply <see cref="PasswordRules"/>, which are for new passwords only.</summary>
     public HashedPassword Hash(string password)
     {

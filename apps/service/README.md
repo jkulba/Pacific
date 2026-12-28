@@ -14,7 +14,7 @@ Shared build settings live in `Directory.Build.props`. Package versions are mana
 ## Prerequisites
 
 - .NET 10 SDK
-- SQL Server, for `create-user` and the tests. The API itself doesn't connect to it yet.
+- SQL Server
 
 ## Pepper key
 
@@ -80,6 +80,20 @@ It asks for the password twice, without showing it. It can also read it from sta
 - A password is 15 to 128 characters. Spaces and Unicode are fine, and there are no composition rules. Common passwords, and passwords that contain the user name, are refused.
 - A user name is unique across all customers, ignoring case.
 - Customer names are matched ignoring case.
+
+## Sign-in API
+
+The API needs the [pepper key](#pepper-key) and the same [connection string](#create-a-user) as `create-user`, and doesn't start without them.
+
+| Request | Answer |
+|---|---|
+| `POST /api/auth/login` `{ "userName", "password" }` | 200 with the current user, and the session cookie. 401 if the user may not sign in, without saying why |
+| `POST /api/auth/logout` | 204, and the cookie is cleared |
+| `GET /api/auth/me` | 200 `{ userId, userName, customerId, customerName }`, or 401 |
+
+Every request other than `GET`, `HEAD` and `OPTIONS` needs the header `X-CSRF: 1`, or it gets 403. No origin is allowed to call across sites.
+
+The session is in a `__Host-Pacific` cookie, which is `Secure`, so clients only send it over HTTPS (browsers also allow `http://localhost`). It ends 8 hours after sign-in, and sooner if the user is disabled or their security stamp changes. Signing out clears the cookie in that client only, so a copy of it stays valid until the session ends.
 
 ## Commands
 

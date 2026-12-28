@@ -1,5 +1,4 @@
 using System.Data.Common;
-using Microsoft.Data.SqlClient;
 using Microsoft.EntityFrameworkCore;
 using Pacific.Core;
 using Pacific.Infrastructure;
@@ -28,23 +27,12 @@ public static class CreateUserCommand
             return 2;
         }
 
-        var connectionString = configuration.GetConnectionString("Pacific");
-        if (string.IsNullOrWhiteSpace(connectionString))
-        {
-            await error.WriteLineAsync("ConnectionStrings__Pacific is not set.");
-            return 1;
-        }
-
         try
         {
             // Read the keys before asking for a password, so that a bad setting is reported first.
             var hasher = new PepperedPasswordHasher(PepperConfiguration.Read(configuration));
 
-            var connection = new SqlConnectionStringBuilder(connectionString);
-            if (connection.InitialCatalog.Length == 0)
-            {
-                connection.InitialCatalog = "Pacific";
-            }
+            var connectionString = DatabaseConfiguration.Read(configuration);
 
             if (readPassword() is not { } password)
             {
@@ -53,7 +41,7 @@ public static class CreateUserCommand
             }
 
             await using var context = new PacificDbContext(
-                new DbContextOptionsBuilder<PacificDbContext>().UseSqlServer(connection.ConnectionString).Options);
+                new DbContextOptionsBuilder<PacificDbContext>().UseSqlServer(connectionString).Options);
             var provisioning = new UserProvisioning(new UserRepository(context), hasher);
             if (await provisioning.CreateUserAsync(customerName, userName, password) is { } refusal)
             {

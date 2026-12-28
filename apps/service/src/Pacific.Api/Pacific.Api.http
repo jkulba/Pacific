@@ -3,3 +3,20 @@
 GET {{Pacific.Api_HostAddress}}/health
 
 ###
+
+POST {{Pacific.Api_HostAddress}}/api/auth/login
+Content-Type: application/json
+X-CSRF: 1
+
+{ "userName": "ada", "password": "<your password>" }
+
+###
+
+GET {{Pacific.Api_HostAddress}}/api/auth/me
+
+###
+
+POST {{Pacific.Api_HostAddress}}/api/auth/logout
+X-CSRF: 1
+
+###
