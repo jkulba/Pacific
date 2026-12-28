@@ -1,0 +1,44 @@
+name: Service CI
+
+on:
+  push:
+    branches: [main]
+    paths: &paths
+      - 'apps/service/**'
+      - 'libs/**'
+      - 'global.json'
+      - '.editorconfig'
+      - '.github/workflows/service.yml'
+  pull_request:
+    paths: *paths
+
+permissions:
+  contents: read
+
+concurrency:
+  group: ${{ github.workflow }}-${{ github.ref }}
+  cancel-in-progress: ${{ github.event_name == 'pull_request' }}
+
+jobs:
+  build-and-test:
+    runs-on: ubuntu-latest
+    defaults:
+      run:
+        working-directory: apps/service
+    steps:
+      - name: Checkout repository
+        uses: actions/checkout@v7
+
+      - name: Set up .NET
+        uses: actions/setup-dotnet@v6
+        with:
+          dotnet-version: '10.0.x'
+
+      - name: Restore
+        run: dotnet restore Five.slnx
+
+      - name: Build
+        run: dotnet build Five.slnx --configuration Release --no-restore
+
+      - name: Test
+        run: dotnet test --solution Five.slnx --configuration Release --no-build

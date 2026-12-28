@@ -1,0 +1,5 @@
+<Project Sdk="Microsoft.NET.Sdk">
+  <ItemGroup>
+    <ProjectReference Include="..\Five.Core\Five.Core.csproj" />
+  </ItemGroup>
+</Project>

@@ -1,0 +1,5 @@
+@Five.Api_HostAddress = http://localhost:5186
+
+GET {{Five.Api_HostAddress}}/health
+
+###
