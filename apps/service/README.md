@@ -14,6 +14,20 @@ Shared build settings live in `Directory.Build.props`. Package versions are mana
 ## Prerequisites
 
 - .NET 10 SDK
+- SQL Server, for the tests. The API doesn't connect to it yet.
+
+## Database
+
+The `Pacific` database is created by the scripts in [`databases/identity/`](../../databases/identity/README.md).
+
+The repository tests need a real SQL Server, and read its connection string from `ConnectionStrings__Pacific`. Set it in your shell; never commit it:
+
+```sh
+read -rsp 'SQL Server password: ' password
+export ConnectionStrings__Pacific="Server=localhost,1433;User Id=sa;Password=$password;TrustServerCertificate=True"
+```
+
+The tests ignore any database named in the connection string. They create their own `Pacific_test_<id>` database from the scripts and drop it afterwards, so the login needs permission to create databases. A test run that is killed can leave its database behind.
 
 ## Commands
 
@@ -36,7 +50,7 @@ Build:
 dotnet build Pacific.slnx
 ```
 
-Test (Microsoft.Testing.Platform, set in the repo's `global.json`):
+Test (Microsoft.Testing.Platform, set in the repo's `global.json`). `ConnectionStrings__Pacific` must be set, here and for `./run.sh build`:
 
 ```sh
 dotnet test --solution Pacific.slnx

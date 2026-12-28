@@ -11,6 +11,9 @@ indent_size = 4
 [*.{json,yml,yaml,md,js,jsx,ts,tsx,css,html}]
 indent_size = 2
 
+[*.sh]
+indent_size = 2
+
 [*.md]
 trim_trailing_whitespace = false
 

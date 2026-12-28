@@ -6,6 +6,7 @@ on:
     paths: &paths
       - 'apps/service/**'
       - 'libs/**'
+      - 'databases/**'
       - 'global.json'
       - '.editorconfig'
       - '.github/workflows/service.yml'
@@ -39,6 +40,35 @@ jobs:
 
       - name: Build
         run: dotnet build Pacific.slnx --configuration Release --no-restore
+
+      - name: Start SQL Server
+        run: |
+          # A new password for every run. It only ever guards this throwaway server.
+          password="Ci1-$(openssl rand -hex 24)" # betterleaks:allow (generated at run time, not a committed secret)
+          echo "::add-mask::$password"
+          docker run --detach --name mssql-server --publish 1433:1433 \
+            --env ACCEPT_EULA=Y --env "MSSQL_SA_PASSWORD=$password" \
+            mcr.microsoft.com/mssql/server:2025-latest
+          for attempt in {1..60}; do
+            if docker exec -e "SQLCMDPASSWORD=$password" mssql-server \
+              /opt/mssql-tools18/bin/sqlcmd -C -b -U sa -l 2 -Q 'SELECT 1' >/dev/null 2>&1; then
+              echo "SQLCMDPASSWORD=$password" >> "$GITHUB_ENV"
+              echo "ConnectionStrings__Pacific=Server=localhost,1433;User Id=sa;Password=$password;TrustServerCertificate=True" >> "$GITHUB_ENV"
+              exit 0
+            fi
+            sleep 2
+          done
+          docker logs mssql-server
+          echo "SQL Server did not start." >&2
+          exit 1
+
+      # Twice, to check that the scripts are safe to run again.
+      - name: Create the database
+        env:
+          SQL_CONTAINER: mssql-server
+        run: |
+          ../../databases/identity/apply.sh
+          ../../databases/identity/apply.sh
 
       - name: Test
         run: dotnet test --solution Pacific.slnx --configuration Release --no-build

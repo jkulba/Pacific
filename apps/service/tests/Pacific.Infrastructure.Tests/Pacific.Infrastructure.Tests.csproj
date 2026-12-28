@@ -6,6 +6,9 @@
 
   <ItemGroup>
     <Content Include="xunit.runner.json" CopyToOutputDirectory="PreserveNewest" />
+    <!-- The tests build their database from the real scripts. 000 creates Pacific, which they must not touch. -->
+    <Content Include="..\..\..\..\databases\identity\*.sql" Exclude="..\..\..\..\databases\identity\000-*.sql"
+             Link="identity\%(Filename)%(Extension)" CopyToOutputDirectory="PreserveNewest" />
   </ItemGroup>
 
   <ItemGroup>
