@@ -7,6 +7,11 @@ public interface IUserRepository
 
     Task<Customer?> GetCustomerAsync(int customerId, CancellationToken cancellationToken = default);
 
+    /// <summary>
+    /// Finds a customer by name, ignoring case. Names aren't unique, so this is the oldest match.
+    /// </summary>
+    Task<Customer?> FindCustomerByNameAsync(string name, CancellationToken cancellationToken = default);
+
     Task AddUserAsync(User user, CancellationToken cancellationToken = default);
 
     Task<User?> GetUserAsync(Guid userId, CancellationToken cancellationToken = default);

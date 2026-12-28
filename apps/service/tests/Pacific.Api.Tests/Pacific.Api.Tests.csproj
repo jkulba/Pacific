@@ -6,6 +6,10 @@
 
   <ItemGroup>
     <Content Include="xunit.runner.json" CopyToOutputDirectory="PreserveNewest" />
+    <!-- The same throwaway database as the Infrastructure tests, built from the same scripts. -->
+    <Compile Include="..\Pacific.Infrastructure.Tests\TestDatabase.cs" Link="TestDatabase.cs" />
+    <Content Include="..\..\..\..\databases\identity\*.sql" Exclude="..\..\..\..\databases\identity\000-*.sql"
+             Link="identity\%(Filename)%(Extension)" CopyToOutputDirectory="PreserveNewest" />
   </ItemGroup>
 
   <ItemGroup>

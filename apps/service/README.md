@@ -14,7 +14,7 @@ Shared build settings live in `Directory.Build.props`. Package versions are mana
 ## Prerequisites
 
 - .NET 10 SDK
-- SQL Server, for the tests. The API doesn't connect to it yet.
+- SQL Server, for `create-user` and the tests. The API itself doesn't connect to it yet.
 
 ## Pepper key
 
@@ -57,6 +57,29 @@ export ConnectionStrings__Pacific="Server=localhost,1433;User Id=sa;Password=$pa
 ```
 
 The tests ignore any database named in the connection string. They create their own `Pacific_test_<id>` database from the scripts and drop it afterwards, so the login needs permission to create databases. A test run that is killed can leave its database behind.
+
+## Create a user
+
+`create-user` adds a user, and its customer if there is none of that name. It doesn't start the API.
+
+It needs the [pepper key](#pepper-key), the same one the API uses, and a connection string for the database. The database is `Pacific` unless the connection string names another, and must already [have its tables](../../databases/identity/README.md). Keep the connection string in user secrets or the `ConnectionStrings__Pacific` environment variable:
+
+```sh
+read -rsp 'SQL Server password: ' password
+dotnet user-secrets --project src/Pacific.Api set ConnectionStrings:Pacific "Server=localhost,1433;User Id=sa;Password=$password;TrustServerCertificate=True"
+```
+
+Then run, from `apps/service`:
+
+```sh
+dotnet run --project src/Pacific.Api -- create-user --customer Acme --user ada
+```
+
+It asks for the password twice, without showing it. It can also read it from standard input, as one line, but it never takes it as an argument, and there is no default.
+
+- A password is 15 to 128 characters. Spaces and Unicode are fine, and there are no composition rules. Common passwords, and passwords that contain the user name, are refused.
+- A user name is unique across all customers, ignoring case.
+- Customer names are matched ignoring case.
 
 ## Commands
 

@@ -31,8 +31,11 @@ public class TestDatabase : IAsyncLifetime
         return database;
     }
 
+    /// <summary>For code that opens its own connection to this database.</summary>
+    public string DatabaseConnectionString => ConnectionString(_name);
+
     public PacificDbContext CreateContext() =>
-        new(new DbContextOptionsBuilder<PacificDbContext>().UseSqlServer(ConnectionString(_name)).Options);
+        new(new DbContextOptionsBuilder<PacificDbContext>().UseSqlServer(DatabaseConnectionString).Options);
 
     public async ValueTask InitializeAsync()
     {
