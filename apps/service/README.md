@@ -19,6 +19,17 @@ Shared build settings live in `Directory.Build.props`. Package versions are mana
 
 Run these from `apps/service`.
 
+`run.sh` wraps the common tasks:
+
+```sh
+./run.sh start  # stop, clean, build, then start the API in the background
+./run.sh stop   # stop a running API
+./run.sh build  # build the solution and run the tests
+./run.sh clean  # remove bin and obj from every src and tests project
+```
+
+The individual `dotnet` commands are below.
+
 Build:
 
 ```sh
