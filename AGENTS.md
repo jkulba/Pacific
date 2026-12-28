@@ -9,6 +9,7 @@ Pacific is a polyglot monorepo for apps and libraries. There's no root build sys
 Current projects:
 
 - `apps/service`: ASP.NET Core web API on .NET 10.
+- `apps/web`: React sign-in app (Vite, TypeScript) that calls the service.
 
 ## Layout
 

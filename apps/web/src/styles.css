@@ -1,0 +1,191 @@
+/* A shipping ticket: kraft card, black ink and safety orange. */
+:root {
+  --ink: #17140f;
+  --card: #f3ead8;
+  --field: #fffaf0;
+  --signal: #ff5a14;
+  --muted: #625a4c;
+  --error: #9d1c08;
+
+  color: var(--ink);
+  font: 1.0625rem/1.5 'Atkinson Hyperlegible', sans-serif;
+}
+
+* {
+  box-sizing: border-box;
+}
+
+body {
+  margin: 0;
+  min-height: 100vh;
+  display: grid;
+  place-items: center;
+  padding: 2rem 1rem;
+  background:
+    repeating-linear-gradient(135deg, transparent 0 22px, rgb(255 255 255 / 4%) 22px 44px),
+    var(--ink);
+}
+
+#root {
+  width: min(100%, 27rem);
+}
+
+.ticket {
+  background: var(--card);
+  border-top: 0.75rem solid var(--signal);
+  box-shadow: 0.6rem 0.6rem 0 var(--signal);
+  padding: 1.75rem 2rem 2rem;
+  animation: arrive 0.45s cubic-bezier(0.2, 0.9, 0.3, 1) both;
+}
+
+.masthead {
+  border-bottom: 2px dashed var(--ink);
+  padding-bottom: 1rem;
+  margin-bottom: 1.5rem;
+}
+
+.logo {
+  display: block;
+  width: 11rem;
+}
+
+.logo text,
+h1 {
+  font-family: 'Big Shoulders Display', sans-serif;
+  font-weight: 800;
+  fill: var(--ink);
+}
+
+.logo text {
+  font-size: 58px;
+}
+
+.masthead p,
+.eyebrow,
+label,
+dt,
+button {
+  text-transform: uppercase;
+  letter-spacing: 0.08em;
+  font-size: 0.8rem;
+  font-weight: 700;
+}
+
+.masthead p,
+.eyebrow,
+dt {
+  color: var(--muted);
+}
+
+.masthead p {
+  margin: 0.6rem 0 0;
+}
+
+.panel {
+  display: grid;
+  gap: 0.5rem;
+}
+
+h1 {
+  margin: 0 0 0.5rem;
+  font-size: 3rem;
+  line-height: 1;
+  overflow-wrap: anywhere;
+}
+
+.eyebrow {
+  margin: 0;
+}
+
+input {
+  width: 100%;
+  min-width: 0;
+  padding: 0.65rem 0.75rem;
+  font: inherit;
+  color: inherit;
+  background: var(--field);
+  border: 2px solid var(--ink);
+  border-radius: 0;
+  margin-bottom: 0.75rem;
+}
+
+.password {
+  display: flex;
+  margin-bottom: 0.75rem;
+}
+
+.password input {
+  margin: 0;
+}
+
+button {
+  font-family: inherit;
+  cursor: pointer;
+  border: 2px solid var(--ink);
+  background: var(--card);
+  color: var(--ink);
+  padding: 0.65rem 1rem;
+}
+
+.password button {
+  border-left: 0;
+  min-width: 5rem;
+}
+
+button.primary {
+  margin-top: 0.5rem;
+  padding: 0.9rem;
+  font-size: 0.95rem;
+  background: var(--signal);
+}
+
+button.primary:hover:not(:disabled) {
+  background: var(--ink);
+  color: var(--card);
+}
+
+button:disabled {
+  cursor: progress;
+  opacity: 0.6;
+}
+
+:focus-visible {
+  outline: 3px solid var(--signal);
+  outline-offset: 3px;
+}
+
+dl {
+  display: grid;
+  grid-template-columns: auto 1fr;
+  gap: 0.5rem 1.5rem;
+  align-items: baseline;
+  border-block: 2px solid var(--ink);
+  padding-block: 1rem;
+  margin: 0.5rem 0;
+}
+
+dd {
+  margin: 0;
+  overflow-wrap: anywhere;
+}
+
+[role='alert'] {
+  margin: 0;
+  padding: 0.6rem 0.75rem;
+  border-left: 0.35rem solid var(--error);
+  background: var(--field);
+  color: var(--error);
+}
+
+@keyframes arrive {
+  from {
+    opacity: 0;
+    transform: translateY(1rem) rotate(-1deg);
+  }
+}
+
+@media (prefers-reduced-motion: reduce) {
+  .ticket {
+    animation: none;
+  }
+}
