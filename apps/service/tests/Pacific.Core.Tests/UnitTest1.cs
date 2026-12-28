@@ -1,4 +1,4 @@
-namespace Five.Core.Tests;
+namespace Pacific.Core.Tests;
 
 public class UnitTest1
 {

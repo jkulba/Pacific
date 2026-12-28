@@ -1,0 +1,12 @@
+<Solution>
+  <Folder Name="/src/">
+    <Project Path="src/Pacific.Api/Pacific.Api.csproj" />
+    <Project Path="src/Pacific.Core/Pacific.Core.csproj" />
+    <Project Path="src/Pacific.Infrastructure/Pacific.Infrastructure.csproj" />
+  </Folder>
+  <Folder Name="/tests/">
+    <Project Path="tests/Pacific.Api.Tests/Pacific.Api.Tests.csproj" />
+    <Project Path="tests/Pacific.Core.Tests/Pacific.Core.Tests.csproj" />
+    <Project Path="tests/Pacific.Infrastructure.Tests/Pacific.Infrastructure.Tests.csproj" />
+  </Folder>
+</Solution>

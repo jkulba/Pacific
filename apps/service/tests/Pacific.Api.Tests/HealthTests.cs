@@ -1,7 +1,7 @@
 using System.Net;
 using Microsoft.AspNetCore.Mvc.Testing;
 
-namespace Five.Api.Tests;
+namespace Pacific.Api.Tests;
 
 public class HealthTests
 {

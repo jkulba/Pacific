@@ -5,8 +5,8 @@
   </ItemGroup>
 
   <ItemGroup>
-    <ProjectReference Include="..\Five.Core\Five.Core.csproj" />
-    <ProjectReference Include="..\Five.Infrastructure\Five.Infrastructure.csproj" />
+    <ProjectReference Include="..\Pacific.Core\Pacific.Core.csproj" />
+    <ProjectReference Include="..\Pacific.Infrastructure\Pacific.Infrastructure.csproj" />
   </ItemGroup>
 
 </Project>

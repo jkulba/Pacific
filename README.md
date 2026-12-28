@@ -1,4 +1,4 @@
-# Five
+# Pacific
 
 A polyglot monorepo for apps and libraries.
 
@@ -16,35 +16,6 @@ A polyglot monorepo for apps and libraries.
 
 Each project under `apps/` or `libs/` is self-contained, with its own README, build file, and tests. Apps can depend on libs, but libs never depend on apps.
 
-<!-- template:start -->
-## Using this template
-
-This is a GitHub template repository. A new repo gets these files, but none of the GitHub settings, so run both scripts below. You need the [GitHub CLI](https://cli.github.com/) and the .NET 10 SDK.
-
-1. Create and clone the new repo:
-
-   ```bash
-   gh repo create <owner>/<repo> --template jkulba/Five --private --clone
-   cd <repo>
-   ```
-
-2. Rename the projects, then commit and push. `<Name>` is a .NET namespace such as `Acme.Shop`. Add `--no-service` to drop the sample service.
-
-   ```bash
-   tools/init.sh <Name>
-   git commit -m "build(repo): initialize from template"
-   git push
-   ```
-
-3. Apply the merge settings, triage labels, Claude secret and `main` ruleset. Do this after the push, because the ruleset blocks direct pushes to `main`.
-
-   ```bash
-   tools/setup-repo.sh
-   ```
-
-4. Give the [Claude GitHub App](https://github.com/apps/claude) access to the new repo. Without the `CLAUDE_CODE_OAUTH_TOKEN` secret, the Claude workflows skip themselves. With the secret but no app access, they fail.
-
-<!-- template:end -->
 ## Matt Pocock skills
 
 This repo is configured for [Matt Pocock's skills](https://github.com/mattpocock/skills), a set of agent skills for planning, test-driven development, debugging, code review and issue triage. The steps below are for Claude Code. For other agents, see the [upstream installation guide](https://github.com/mattpocock/skills#installation-30-second-setup).

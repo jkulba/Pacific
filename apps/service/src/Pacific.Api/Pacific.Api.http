@@ -1,0 +1,5 @@
+@Pacific.Api_HostAddress = http://localhost:5186
+
+GET {{Pacific.Api_HostAddress}}/health
+
+###

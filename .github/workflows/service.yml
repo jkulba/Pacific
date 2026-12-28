@@ -35,10 +35,10 @@ jobs:
           dotnet-version: '10.0.x'
 
       - name: Restore
-        run: dotnet restore Five.slnx
+        run: dotnet restore Pacific.slnx
 
       - name: Build
-        run: dotnet build Five.slnx --configuration Release --no-restore
+        run: dotnet build Pacific.slnx --configuration Release --no-restore
 
       - name: Test
-        run: dotnet test --solution Five.slnx --configuration Release --no-build
+        run: dotnet test --solution Pacific.slnx --configuration Release --no-build

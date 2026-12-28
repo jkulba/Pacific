@@ -4,7 +4,7 @@ This file guides AI coding agents (Claude Code, Codex, Copilot, Cursor, etc.) wo
 
 ## Overview
 
-Five is a polyglot monorepo for apps and libraries. There's no root build system. Each project brings its own toolchain, and you build and test it from its own folder.
+Pacific is a polyglot monorepo for apps and libraries. There's no root build system. Each project brings its own toolchain, and you build and test it from its own folder.
 
 Current projects:
 

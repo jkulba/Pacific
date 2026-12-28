@@ -17,7 +17,7 @@
   </ItemGroup>
 
   <ItemGroup>
-    <ProjectReference Include="..\..\src\Five.Infrastructure\Five.Infrastructure.csproj" />
+    <ProjectReference Include="..\..\src\Pacific.Infrastructure\Pacific.Infrastructure.csproj" />
   </ItemGroup>
 
 </Project>
