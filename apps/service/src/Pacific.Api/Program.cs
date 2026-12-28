@@ -19,8 +19,10 @@ builder.Services.AddSingleton<PepperedPasswordHasher>();
 builder.Services.AddDbContext<PacificDbContext>((services, options) =>
     options.UseSqlServer(DatabaseConfiguration.Read(services.GetRequiredService<IConfiguration>())));
 builder.Services.AddScoped<IUserRepository, UserRepository>();
+builder.Services.AddSingleton(TimeProvider.System);
 builder.Services.AddScoped<SignIn>();
 builder.Services.AddSessionCookie();
+builder.Services.AddLoginRateLimit();
 
 var app = builder.Build();
 
@@ -37,6 +39,8 @@ app.UseHttpsRedirection();
 app.UseCsrfHeader();
 app.UseAuthentication();
 app.UseAuthorization();
+// After the CSRF check, so that another site can't use up the limit.
+app.UseRateLimiter();
 
 app.MapHealthChecks("/health");
 app.MapAuthEndpoints();

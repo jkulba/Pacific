@@ -3,15 +3,16 @@ using Microsoft.AspNetCore.Identity;
 namespace Pacific.Core;
 
 /// <summary>Decides whether a user name and password may sign in.</summary>
-public class SignIn(IUserRepository repository, PepperedPasswordHasher hasher)
+public class SignIn(IUserRepository repository, PepperedPasswordHasher hasher, TimeProvider clock)
 {
     // No name or password that was accepted is longer. They are refused before any work is done.
     private const int MaxUserNameLength = 256;
     private const int MaxPasswordLength = 2 * PasswordRules.MaxLength;
 
     /// <summary>
-    /// The user, or null if they may not sign in. The reason isn't given, and an unknown user
-    /// name costs the same hashing work as a wrong password, so that names can't be discovered.
+    /// The user, or null if they may not sign in. The reason isn't given. An unknown user name and
+    /// a locked or disabled user cost the same hashing work as a wrong password, so that they can't
+    /// be told apart. Failures lock the account, as <see cref="Lockout"/> describes.
     /// </summary>
     public async Task<User?> VerifyAsync(
         string? userName, string? password, CancellationToken cancellationToken = default)
@@ -29,9 +30,59 @@ public class SignIn(IUserRepository repository, PepperedPasswordHasher hasher)
             return null;
         }
 
-        // Checked after the password, so that a disabled user takes as long as any other.
-        return hasher.Verify(user.Password, password) != PasswordVerificationResult.Failed && !user.IsDisabled
-            ? user
-            : null;
+        // Counted before the password is checked, so that guesses made at the same time can't all
+        // get in ahead of the lock.
+        var failures = await RecordAttemptAsync(user, cancellationToken);
+
+        // Verified even when the attempt is refused, so that it takes as long as any other.
+        var verified = hasher.Verify(user.Password, password) != PasswordVerificationResult.Failed;
+
+        if (failures is null)
+        {
+            return null;
+        }
+
+        if (!verified)
+        {
+            if (failures >= Lockout.DisableAt)
+            {
+                await repository.DisableAsync(user.UserId, cancellationToken);
+            }
+
+            return null;
+        }
+
+        await repository.ResetFailuresAsync(user.UserId, cancellationToken);
+        user.AccessFailedCount = 0;
+        user.LockoutEndUtc = null;
+        return user;
+    }
+
+    // Counts this attempt as a failure until it proves otherwise. Returns the new count, or null if
+    // the user may not try, in which case nothing is counted.
+    private async Task<int?> RecordAttemptAsync(User user, CancellationToken cancellationToken)
+    {
+        for (var current = user; current is not null;
+            current = await repository.GetUserAsync(user.UserId, cancellationToken))
+        {
+            var now = clock.GetUtcNow().UtcDateTime;
+            if (current.IsDisabled || current.LockoutEndUtc > now || current.AccessFailedCount >= Lockout.DisableAt)
+            {
+                return null;
+            }
+
+            var failures = current.AccessFailedCount + 1;
+            var duration = Lockout.DurationAfter(failures);
+            DateTime? lockoutEnd = duration > TimeSpan.Zero ? now + duration : null;
+            if (await repository.TryRecordAttemptAsync(
+                user.UserId, current.AccessFailedCount, lockoutEnd, cancellationToken))
+            {
+                return failures;
+            }
+
+            // Another attempt got in first. Read the count again.
+        }
+
+        return null;
     }
 }

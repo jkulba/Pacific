@@ -156,8 +156,7 @@ public class AuthTests(TestDatabase database) : IClassFixture<TestDatabase>, IAs
     {
         var userName = await AddUserAsync();
         var clock = new Clock();
-        await using var factory = _factory.WithWebHostBuilder(builder => builder.ConfigureTestServices(services =>
-            services.ConfigureAll<CookieAuthenticationOptions>(options => options.TimeProvider = clock)));
+        await using var factory = WithClock(clock);
         using var client = CreateClient(factory);
         using var login = await LoginAsync(client, userName, Password);
         Assert.Equal(HttpStatusCode.OK, login.StatusCode);
@@ -184,6 +183,149 @@ public class AuthTests(TestDatabase database) : IClassFixture<TestDatabase>, IAs
         using var response = await client.SendAsync(request, Cancellation);
 
         Assert.DoesNotContain(response.Headers, header => header.Key.StartsWith("Access-Control-"));
+    }
+
+    [Fact]
+    public async Task Five_failures_lock_the_account_and_the_lock_looks_like_a_wrong_password()
+    {
+        var userName = await AddUserAsync();
+        var clock = new Clock();
+        await using var factory = WithClock(clock);
+        using var client = CreateClient(factory);
+
+        await FailAsync(client, userName, 5);
+        using var locked = await LoginAsync(client, userName, Password);
+        clock.Advance(TimeSpan.FromSeconds(61));
+        using var unlocked = await LoginAsync(client, userName, Password);
+
+        Assert.Equal(HttpStatusCode.Unauthorized, locked.StatusCode);
+        Assert.Equal("", await locked.Content.ReadAsStringAsync(Cancellation));
+        Assert.False(locked.Headers.Contains("Set-Cookie"));
+        Assert.Equal(HttpStatusCode.OK, unlocked.StatusCode);
+    }
+
+    [Fact]
+    public async Task The_next_failure_locks_for_twice_as_long()
+    {
+        var userName = await AddUserAsync();
+        var clock = new Clock();
+        await using var factory = WithClock(clock);
+        using var client = CreateClient(factory);
+        await FailAsync(client, userName, 5);
+        clock.Advance(TimeSpan.FromSeconds(61));
+        await FailAsync(client, userName, 1);
+
+        clock.Advance(TimeSpan.FromSeconds(61));
+        using var stillLocked = await LoginAsync(client, userName, Password);
+        clock.Advance(TimeSpan.FromSeconds(60));
+        using var unlocked = await LoginAsync(client, userName, Password);
+
+        Assert.Equal(HttpStatusCode.Unauthorized, stillLocked.StatusCode);
+        Assert.Equal(HttpStatusCode.OK, unlocked.StatusCode);
+    }
+
+    [Fact]
+    public async Task Attempts_while_locked_are_not_counted()
+    {
+        var userName = await AddUserAsync();
+        using var client = CreateClient();
+
+        await FailAsync(client, userName, 8);
+
+        Assert.Equal(5, (await FindUserAsync(userName)).AccessFailedCount);
+    }
+
+    [Fact]
+    public async Task Signing_in_resets_the_count_of_failures()
+    {
+        var userName = await AddUserAsync();
+        using var client = CreateClient();
+        await FailAsync(client, userName, 4);
+
+        using var response = await LoginAsync(client, userName, Password);
+
+        Assert.Equal(HttpStatusCode.OK, response.StatusCode);
+        var user = await FindUserAsync(userName);
+        Assert.Equal(0, user.AccessFailedCount);
+        Assert.Null(user.LockoutEndUtc);
+    }
+
+    [Fact]
+    public async Task The_hundredth_failure_disables_the_account()
+    {
+        var userName = await AddUserAsync();
+        await ChangeUserAsync(userName, user => user.AccessFailedCount = 99);
+        using var client = CreateClient();
+
+        await FailAsync(client, userName, 1);
+
+        Assert.True((await FindUserAsync(userName)).IsDisabled);
+    }
+
+    [Fact]
+    public async Task The_hundredth_attempt_can_still_succeed()
+    {
+        var userName = await AddUserAsync();
+        await ChangeUserAsync(userName, user => user.AccessFailedCount = 99);
+        using var client = CreateClient();
+
+        using var response = await LoginAsync(client, userName, Password);
+
+        Assert.Equal(HttpStatusCode.OK, response.StatusCode);
+        Assert.False((await FindUserAsync(userName)).IsDisabled);
+    }
+
+    [Theory]
+    [InlineData(4, 4)]
+    [InlineData(30, 5)]
+    public async Task Failures_at_the_same_time_are_all_counted_until_the_account_locks(int attempts, int counted)
+    {
+        var userName = await AddUserAsync();
+        using var client = CreateClient();
+
+        await Task.WhenAll(Enumerable.Range(0, attempts).Select(_ => FailAsync(client, userName, 1)));
+
+        Assert.Equal(counted, (await FindUserAsync(userName)).AccessFailedCount);
+    }
+
+    [Fact]
+    public async Task Sign_in_is_limited_to_a_hundred_requests_a_minute_for_everyone_together()
+    {
+        using var client = CreateClient();
+        for (var i = 0; i < 100; i++)
+        {
+            // No name, so that each is refused without the cost of hashing.
+            using var allowed = await LoginAsync(client, null, null);
+            Assert.Equal(HttpStatusCode.Unauthorized, allowed.StatusCode);
+        }
+
+        using var response = await LoginAsync(client, await AddUserAsync(), Password);
+        using var elsewhere = await client.GetAsync("/api/auth/me", Cancellation);
+
+        Assert.Equal(HttpStatusCode.TooManyRequests, response.StatusCode);
+        Assert.Equal(HttpStatusCode.Unauthorized, elsewhere.StatusCode);
+    }
+
+    private WebApplicationFactory<Program> WithClock(Clock clock) =>
+        _factory.WithWebHostBuilder(builder => builder.ConfigureTestServices(services =>
+        {
+            services.AddSingleton<TimeProvider>(clock);
+            services.ConfigureAll<CookieAuthenticationOptions>(options => options.TimeProvider = clock);
+        }));
+
+    private static async Task FailAsync(HttpClient client, string userName, int times)
+    {
+        for (var i = 0; i < times; i++)
+        {
+            using var response = await LoginAsync(client, userName, "not the right passphrase");
+            Assert.Equal(HttpStatusCode.Unauthorized, response.StatusCode);
+        }
+    }
+
+    private async Task<User> FindUserAsync(string userName)
+    {
+        await using var context = database.CreateContext();
+        return await context.Users.SingleAsync(u => u.UserName == userName, Cancellation);
     }
 
     private async Task AssertSessionEndsAfterAsync(Action<User> change)

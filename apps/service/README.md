@@ -87,13 +87,25 @@ The API needs the [pepper key](#pepper-key) and the same [connection string](#cr
 
 | Request | Answer |
 |---|---|
-| `POST /api/auth/login` `{ "userName", "password" }` | 200 with the current user, and the session cookie. 401 if the user may not sign in, without saying why |
+| `POST /api/auth/login` `{ "userName", "password" }` | 200 with the current user, and the session cookie. 401 if the user may not sign in, without saying why. 429 over the [rate limit](#lockout-and-rate-limit) |
 | `POST /api/auth/logout` | 204, and the cookie is cleared |
 | `GET /api/auth/me` | 200 `{ userId, userName, customerId, customerName }`, or 401 |
 
 Every request other than `GET`, `HEAD` and `OPTIONS` needs the header `X-CSRF: 1`, or it gets 403. No origin is allowed to call across sites.
 
 The session is in a `__Host-Pacific` cookie, which is `Secure`, so clients only send it over HTTPS (browsers also allow `http://localhost`). It ends 8 hours after sign-in, and sooner if the user is disabled or their security stamp changes. Signing out clears the cookie in that client only, so a copy of it stays valid until the session ends.
+
+## Lockout and rate limit
+
+After 5 failed sign-ins in a row, an account is locked for 1 minute. Each failure after that doubles the lock, to at most 15 minutes. At 100 the account is disabled, which also ends its sessions. Signing in resets the count. Attempts made while an account is locked aren't counted, and get the same 401 as a wrong password.
+
+There is no command to re-enable an account yet. Do it in SQL:
+
+```sql
+UPDATE Users SET IsDisabled = 0, AccessFailedCount = 0, LockoutEndUtc = NULL WHERE UserName = N'ada';
+```
+
+`POST /api/auth/login` also takes at most 100 requests a minute, counted across all clients, and answers 429 beyond that. So one client can use up the limit for everyone. Limits per client wait for the hosting spike (#11). The count is kept in memory, by each instance of the API.
 
 ## Commands
 

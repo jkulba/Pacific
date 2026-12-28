@@ -18,7 +18,7 @@ public class SignInTests
             Password = hasher.Hash("a long enough passphrase"),
             SecurityStamp = "stamp",
         };
-        var signIn = new SignIn(new OneUser(user), hasher);
+        var signIn = new SignIn(new OneUser(user), hasher, TimeProvider.System);
 
         var wrongPassword = await FastestAsync(signIn, "known");
         var unknownName = await FastestAsync(signIn, "unknown");
@@ -61,6 +61,16 @@ public class SignInTests
             throw new NotSupportedException();
 
         public Task UpdateUserAsync(User user, CancellationToken cancellationToken = default) =>
+            throw new NotSupportedException();
+
+        public Task<bool> TryRecordAttemptAsync(
+            Guid userId, int failedCount, DateTime? lockoutEndUtc, CancellationToken cancellationToken = default) =>
+            Task.FromResult(true);
+
+        public Task ResetFailuresAsync(Guid userId, CancellationToken cancellationToken = default) =>
+            throw new NotSupportedException();
+
+        public Task DisableAsync(Guid userId, CancellationToken cancellationToken = default) =>
             throw new NotSupportedException();
     }
 }
