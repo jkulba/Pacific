@@ -2,7 +2,8 @@
 # Starts, stops, builds, and cleans the Pacific API. See usage() for the targets.
 set -euo pipefail
 
-cd "$(dirname "${BASH_SOURCE[0]}")"
+# -P resolves symlinks, because the running API reports its real path.
+cd -P "$(dirname "${BASH_SOURCE[0]}")"
 
 solution=Pacific.slnx
 project=src/Pacific.Api
@@ -10,7 +11,9 @@ project=src/Pacific.Api
 port=5186
 # The API executable's command line starts with its full path under bin/, which
 # is how 'stop' finds it from any terminal.
-api_pattern="^$PWD/$project/bin/.*/Pacific\.Api( |$)"
+# pgrep reads a regex, so escape any special characters in the folder names.
+root=$(printf '%s' "$PWD" | sed 's/[][\.^$*+?(){}|]/\\&/g')
+api_pattern="^$root/$project/bin/.*/Pacific\.Api( |$)"
 
 usage() {
   cat >&2 <<USAGE
