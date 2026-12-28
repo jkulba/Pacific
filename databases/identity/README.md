@@ -17,7 +17,7 @@ read -rsp 'SQL Server password: ' SQLCMDPASSWORD && export SQLCMDPASSWORD
 ./databases/identity/apply.sh
 ```
 
-It's safe to run again: each script only creates what's missing.
+It's safe to run again: each script only creates what's missing. The table scripts refuse to run in any database other than `Pacific` and the `Pacific_test_<id>` databases that the tests create.
 
 | Variable | Default | Purpose |
 |---|---|---|

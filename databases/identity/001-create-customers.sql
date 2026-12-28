@@ -1,6 +1,7 @@
 -- Run against the Pacific database. Safe to run again.
-IF DB_NAME() IN (N'master', N'model', N'msdb', N'tempdb')
-    THROW 50000, 'Run this script against the Pacific database, not a system database.', 1;
+-- Only Pacific, and the databases the tests create for themselves.
+IF DB_NAME() <> N'Pacific' AND DB_NAME() NOT LIKE N'Pacific[_]test[_]%'
+    THROW 50000, 'Run this script against the Pacific database.', 1;
 
 IF OBJECT_ID(N'dbo.Customers', N'U') IS NULL
     CREATE TABLE dbo.Customers

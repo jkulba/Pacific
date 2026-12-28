@@ -24,15 +24,17 @@ public class UserRepository(PacificDbContext context) : IUserRepository
     public Task<User?> GetUserAsync(Guid userId, CancellationToken cancellationToken = default) =>
         context.Users.AsNoTracking().SingleOrDefaultAsync(user => user.UserId == userId, cancellationToken);
 
-    public Task<User?> FindUserByNormalizedUserNameAsync(
-        string normalizedUserName,
-        CancellationToken cancellationToken = default) =>
-        context.Users.AsNoTracking()
-            .SingleOrDefaultAsync(user => user.NormalizedUserName == normalizedUserName, cancellationToken);
+    public Task<User?> FindUserByNameAsync(string userName, CancellationToken cancellationToken = default)
+    {
+        var normalized = User.NormalizeUserName(userName);
+        return context.Users.AsNoTracking()
+            .SingleOrDefaultAsync(user => user.NormalizedUserName == normalized, cancellationToken);
+    }
 
     public async Task UpdateUserAsync(User user, CancellationToken cancellationToken = default)
     {
-        context.Users.Update(user);
+        // Not Update(), which inserts a user whose UserId is empty.
+        context.Entry(user).State = EntityState.Modified;
         await SaveAsync(cancellationToken);
     }
 

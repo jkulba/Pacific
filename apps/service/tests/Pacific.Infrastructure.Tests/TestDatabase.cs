@@ -9,17 +9,43 @@ namespace Pacific.Infrastructure.Tests;
 /// A throwaway database on a real SQL Server, built from the scripts in databases/identity/
 /// and dropped afterwards.
 /// </summary>
-public sealed class TestDatabase : IAsyncLifetime
+public class TestDatabase : IAsyncLifetime
 {
     private const string Variable = "ConnectionStrings__Pacific";
 
-    private readonly string _name = $"Pacific_test_{Guid.NewGuid():N}";
+    private readonly string _name;
     private string _server = "";
+
+    public TestDatabase()
+        : this("Pacific_test_")
+    {
+    }
+
+    private TestDatabase(string prefix) => _name = prefix + Guid.NewGuid().ToString("N");
+
+    /// <summary>A database whose name the scripts don't recognise, with nothing run in it.</summary>
+    public static async Task<TestDatabase> CreateUnrelatedAsync()
+    {
+        var database = new TestDatabase("Unrelated_test_");
+        await database.CreateAsync();
+        return database;
+    }
 
     public PacificDbContext CreateContext() =>
         new(new DbContextOptionsBuilder<PacificDbContext>().UseSqlServer(ConnectionString(_name)).Options);
 
     public async ValueTask InitializeAsync()
+    {
+        await CreateAsync();
+
+        // Twice, because the scripts promise to be safe to run again.
+        foreach (var script in Scripts.Concat(Scripts))
+        {
+            await RunScriptAsync(script);
+        }
+    }
+
+    private async Task CreateAsync()
     {
         _server = Environment.GetEnvironmentVariable(Variable) is { Length: > 0 } value
             ? value
@@ -28,18 +54,17 @@ public sealed class TestDatabase : IAsyncLifetime
                 + "These tests create and drop their own database. See apps/service/README.md.");
 
         await ExecuteAsync("master", $"CREATE DATABASE [{_name}]");
+    }
 
-        var scripts = Directory.GetFiles(Path.Combine(AppContext.BaseDirectory, "identity"), "*.sql")
-            .Order(StringComparer.Ordinal)
-            .ToArray();
+    /// <summary>The table scripts from databases/identity/, in the order they run.</summary>
+    public static IReadOnlyList<string> Scripts { get; } =
+        [.. Directory.GetFiles(Path.Combine(AppContext.BaseDirectory, "identity"), "*.sql").Order(StringComparer.Ordinal)];
 
-        // Twice, because the scripts promise to be safe to run again.
-        foreach (var script in scripts.Concat(scripts))
-        {
-            var sql = await File.ReadAllTextAsync(script);
-            var batches = Regex.Split(sql, @"^\s*GO\s*$", RegexOptions.Multiline | RegexOptions.IgnoreCase);
-            await ExecuteAsync(_name, batches.Where(batch => !string.IsNullOrWhiteSpace(batch)).ToArray());
-        }
+    public async Task RunScriptAsync(string script)
+    {
+        var sql = await File.ReadAllTextAsync(script);
+        var batches = Regex.Split(sql, @"^\s*GO\s*$", RegexOptions.Multiline | RegexOptions.IgnoreCase);
+        await ExecuteAsync(_name, batches.Where(batch => !string.IsNullOrWhiteSpace(batch)).ToArray());
     }
 
     public async ValueTask DisposeAsync()

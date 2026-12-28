@@ -11,9 +11,8 @@ public interface IUserRepository
 
     Task<User?> GetUserAsync(Guid userId, CancellationToken cancellationToken = default);
 
-    Task<User?> FindUserByNormalizedUserNameAsync(
-        string normalizedUserName,
-        CancellationToken cancellationToken = default);
+    /// <summary>Finds a user by name, matched as <see cref="User.NormalizeUserName"/> describes.</summary>
+    Task<User?> FindUserByNameAsync(string userName, CancellationToken cancellationToken = default);
 
     /// <summary>Saves every property of an existing user.</summary>
     Task UpdateUserAsync(User user, CancellationToken cancellationToken = default);

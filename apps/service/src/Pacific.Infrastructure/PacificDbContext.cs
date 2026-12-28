@@ -23,8 +23,9 @@ public class PacificDbContext(DbContextOptions<PacificDbContext> options) : DbCo
         modelBuilder.Entity<User>().ToTable("Users").HasKey(user => user.UserId);
     }
 
-    // datetime2 carries no time zone, so mark values as UTC when they are read.
+    // datetime2 carries no time zone, so convert local times before they are written and mark
+    // values as UTC when they are read. A value of unspecified kind is taken to be UTC already.
     private sealed class UtcConverter() : ValueConverter<DateTime, DateTime>(
-        value => value,
+        value => value.Kind == DateTimeKind.Local ? value.ToUniversalTime() : value,
         value => DateTime.SpecifyKind(value, DateTimeKind.Utc));
 }

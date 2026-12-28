@@ -53,19 +53,22 @@ public class UserRepositoryTests(TestDatabase database) : IClassFixture<TestData
         Assert.Equal(DateTimeKind.Utc, read.LockoutEndUtc!.Value.Kind);
     }
 
-    [Fact]
-    public async Task A_user_can_be_found_by_normalized_user_name()
+    [Theory]
+    [InlineData("Grace.Hopper", "grace.HOPPER")]
+    [InlineData("Zo\u00eb", "zoe\u0308")] // The same name, composed and decomposed.
+    public async Task A_user_can_be_found_however_the_name_is_typed(string saved, string typed)
     {
         var customer = await AddCustomerAsync();
-        var user = NewUser(customer, "grace.hopper");
+        var user = NewUser(customer, saved);
         await using var context = database.CreateContext();
         var repository = new UserRepository(context);
         await repository.AddUserAsync(user, Cancellation);
 
-        var found = await repository.FindUserByNormalizedUserNameAsync("GRACE.HOPPER", Cancellation);
-        var unknown = await repository.FindUserByNormalizedUserNameAsync("NOBODY", Cancellation);
+        var found = await repository.FindUserByNameAsync(typed, Cancellation);
+        var unknown = await repository.FindUserByNameAsync("nobody", Cancellation);
 
         Assert.Equal(user.UserId, found?.UserId);
+        Assert.Equal(saved, found?.UserName);
         Assert.Null(unknown);
     }
 
@@ -109,6 +112,38 @@ public class UserRepositoryTests(TestDatabase database) : IClassFixture<TestData
         Assert.NotNull(await repository.GetUserAsync(other.UserId, Cancellation));
     }
 
+    [Theory]
+    [InlineData("00000000-0000-0000-0000-000000000000")]
+    [InlineData("6f1c2d3e-0000-4000-8000-000000000001")]
+    public async Task Updating_a_user_that_was_never_added_fails_without_adding_it(string userId)
+    {
+        var customer = await AddCustomerAsync();
+        var user = NewUser(customer, $"missing-{userId}");
+        user.UserId = Guid.Parse(userId);
+        await using var context = database.CreateContext();
+        var repository = new UserRepository(context);
+
+        await Assert.ThrowsAnyAsync<DbUpdateException>(() => repository.UpdateUserAsync(user, Cancellation));
+
+        Assert.Null(await repository.FindUserByNameAsync(user.UserName, Cancellation));
+    }
+
+    [Fact]
+    public async Task A_local_time_is_stored_as_utc()
+    {
+        var utc = new DateTime(2030, 6, 7, 8, 9, 10, DateTimeKind.Utc);
+        var customer = await AddCustomerAsync();
+        var user = NewUser(customer, "local.time");
+        user.LockoutEndUtc = utc.ToLocalTime();
+        await using var context = database.CreateContext();
+        var repository = new UserRepository(context);
+        await repository.AddUserAsync(user, Cancellation);
+
+        var read = await repository.GetUserAsync(user.UserId, Cancellation);
+
+        Assert.Equal(utc, read?.LockoutEndUtc);
+    }
+
     private async Task<Customer> AddCustomerAsync()
     {
         var customer = new Customer { Name = "Acme" };
@@ -122,7 +157,6 @@ public class UserRepositoryTests(TestDatabase database) : IClassFixture<TestData
     {
         CustomerId = customer.CustomerId,
         UserName = userName,
-        NormalizedUserName = userName.ToUpperInvariant(),
         PasswordHash = [1, 2, 3],
         PepperKeyId = "k1",
         SecurityStamp = "stamp",
