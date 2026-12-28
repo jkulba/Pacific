@@ -1,3 +1,5 @@
+using System.Text;
+
 namespace Pacific.Core;
 
 /// <summary>Why a new password was refused.</summary>
@@ -63,10 +65,13 @@ public static class PasswordRules
             < MinLength => PasswordRuleViolation.TooShort,
             > MaxLength => PasswordRuleViolation.TooLong,
             _ when Blocklist.Contains(normalized) => PasswordRuleViolation.Blocklisted,
-            _ when User.NormalizeUserName(normalized)
-                    .Contains(User.NormalizeUserName(userName), StringComparison.Ordinal) =>
-                PasswordRuleViolation.ContainsUserName,
+            _ when ContainsUserName(normalized, userName) => PasswordRuleViolation.ContainsUserName,
             _ => null,
         };
     }
+
+    // Deliberately not User.NormalizeUserName, which decides when two user names are the same one.
+    // Takes a password that is already in form C.
+    private static bool ContainsUserName(string password, string userName) =>
+        password.Contains(userName.Normalize(NormalizationForm.FormC), StringComparison.OrdinalIgnoreCase);
 }

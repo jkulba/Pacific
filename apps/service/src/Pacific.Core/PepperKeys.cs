@@ -3,6 +3,14 @@ namespace Pacific.Core;
 /// <summary>The keys that stored password hashes are encrypted with.</summary>
 public sealed class PepperKeys
 {
+    /// <summary>The configuration section that holds the two settings below.</summary>
+    public const string SectionName = "Auth:Pepper";
+
+    public const string CurrentKeyIdSetting = "CurrentKeyId";
+
+    /// <summary>One entry for each key, named by its id.</summary>
+    public const string KeysSetting = "Keys";
+
     private const int KeySize = 32;
 
     // The width of the Users.PepperKeyId column.
@@ -29,7 +37,7 @@ public sealed class PepperKeys
     {
         if (string.IsNullOrWhiteSpace(currentKeyId))
         {
-            throw new InvalidOperationException("Auth__Pepper__CurrentKeyId is not set.");
+            throw new InvalidOperationException($"{Variable(CurrentKeyIdSetting)} is not set.");
         }
 
         var keys = new Dictionary<string, byte[]>(StringComparer.OrdinalIgnoreCase);
@@ -41,10 +49,13 @@ public sealed class PepperKeys
         return keys.ContainsKey(currentKeyId)
             ? new PepperKeys(currentKeyId, keys)
             : throw new InvalidOperationException(
-                $"Auth__Pepper__Keys__{currentKeyId}, the current pepper key, is not set.");
+                $"{Variable($"{KeysSetting}:{currentKeyId}")}, the current pepper key, is not set.");
     }
 
     public bool TryGet(string keyId, out byte[] key) => _keys.TryGetValue(keyId, out key!);
+
+    // Messages name a setting as the environment variable that provides it.
+    private static string Variable(string setting) => $"{SectionName}:{setting}".Replace(":", "__");
 
     private static byte[] Decode(string id, string? value)
     {
@@ -58,6 +69,6 @@ public sealed class PepperKeys
         return Convert.TryFromBase64String(value ?? "", key, out var length) && length == KeySize
             ? key
             : throw new InvalidOperationException(
-                $"Auth__Pepper__Keys__{id} must be {KeySize} bytes, base64 encoded.");
+                $"{Variable($"{KeysSetting}:{id}")} must be {KeySize} bytes, base64 encoded.");
     }
 }

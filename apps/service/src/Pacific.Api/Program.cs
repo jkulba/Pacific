@@ -6,10 +6,10 @@ builder.Services.AddOpenApi();
 builder.Services.AddHealthChecks();
 builder.Services.AddSingleton(services =>
 {
-    var pepper = services.GetRequiredService<IConfiguration>().GetSection("Auth:Pepper");
+    var pepper = services.GetRequiredService<IConfiguration>().GetSection(PepperKeys.SectionName);
     return PepperKeys.Parse(
-        pepper["CurrentKeyId"],
-        pepper.GetSection("Keys").GetChildren().ToDictionary(key => key.Key, key => key.Value));
+        pepper[PepperKeys.CurrentKeyIdSetting],
+        pepper.GetSection(PepperKeys.KeysSetting).GetChildren().ToDictionary(key => key.Key, key => key.Value));
 });
 builder.Services.AddSingleton<PepperedPasswordHasher>();
 

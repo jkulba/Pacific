@@ -71,6 +71,8 @@ Run these from `apps/service`.
 ./run.sh clean  # remove bin and obj from every src and tests project
 ```
 
+`start` returns once the API is listening, and fails if it stops first or port 5186 is already in use. It needs `ss`, so it runs on Linux.
+
 The individual `dotnet` commands are below.
 
 Build:
