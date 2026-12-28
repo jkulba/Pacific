@@ -10,7 +10,7 @@ internal static class AuthEndpoints
     public static void MapAuthEndpoints(this IEndpointRouteBuilder endpoints)
     {
         var auth = endpoints.MapGroup("/api/auth");
-        auth.MapPost("/login", LoginAsync);
+        auth.MapPost("/login", LoginAsync).RequireRateLimiting(LoginRateLimit.Policy);
         // The cast makes this a route handler; on its own it matches RequestDelegate, which drops the result.
         auth.MapPost("/logout", (Delegate)LogoutAsync);
         auth.MapGet("/me", GetCurrentUserAsync).RequireAuthorization();

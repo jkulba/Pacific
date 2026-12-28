@@ -45,6 +45,32 @@ public class UserRepository(PacificDbContext context) : IUserRepository
         await SaveAsync(cancellationToken);
     }
 
+    // These update the columns in one statement each, so that attempts made at the same time
+    // don't overwrite one another.
+    public async Task<bool> TryRecordAttemptAsync(
+        Guid userId, int failedCount, DateTime? lockoutEndUtc, CancellationToken cancellationToken = default) =>
+        await context.Users
+            .Where(user => user.UserId == userId && user.AccessFailedCount == failedCount)
+            .ExecuteUpdateAsync(
+                update => update
+                    .SetProperty(user => user.AccessFailedCount, failedCount + 1)
+                    .SetProperty(user => user.LockoutEndUtc, lockoutEndUtc),
+                cancellationToken) == 1;
+
+    public Task ResetFailuresAsync(Guid userId, CancellationToken cancellationToken = default) =>
+        context.Users
+            .Where(user => user.UserId == userId)
+            .ExecuteUpdateAsync(
+                update => update
+                    .SetProperty(user => user.AccessFailedCount, 0)
+                    .SetProperty(user => user.LockoutEndUtc, (DateTime?)null),
+                cancellationToken);
+
+    public Task DisableAsync(Guid userId, CancellationToken cancellationToken = default) =>
+        context.Users
+            .Where(user => user.UserId == userId)
+            .ExecuteUpdateAsync(update => update.SetProperty(user => user.IsDisabled, true), cancellationToken);
+
     // Reads don't track, so writes mustn't either. Otherwise a second instance of a saved entity
     // can't be updated, and a rejected insert is retried by the next save.
     private async Task SaveAsync(CancellationToken cancellationToken)

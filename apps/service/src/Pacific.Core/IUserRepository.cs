@@ -21,4 +21,16 @@ public interface IUserRepository
 
     /// <summary>Saves every property of an existing user.</summary>
     Task UpdateUserAsync(User user, CancellationToken cancellationToken = default);
+
+    /// <summary>
+    /// Adds one to the user's failed count and sets their lockout, in one step, but only if the
+    /// count is still <paramref name="failedCount"/>. Returns false if it has changed.
+    /// </summary>
+    Task<bool> TryRecordAttemptAsync(
+        Guid userId, int failedCount, DateTime? lockoutEndUtc, CancellationToken cancellationToken = default);
+
+    /// <summary>Clears the user's failed count and lockout.</summary>
+    Task ResetFailuresAsync(Guid userId, CancellationToken cancellationToken = default);
+
+    Task DisableAsync(Guid userId, CancellationToken cancellationToken = default);
 }
