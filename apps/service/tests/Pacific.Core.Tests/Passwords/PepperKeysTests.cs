@@ -1,6 +1,7 @@
 using System.Security.Cryptography;
+using Pacific.Core.Passwords;
 
-namespace Pacific.Core.Tests;
+namespace Pacific.Core.Tests.Passwords;
 
 public class PepperKeysTests
 {

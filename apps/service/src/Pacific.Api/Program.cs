@@ -1,6 +1,8 @@
 using Microsoft.EntityFrameworkCore;
 using Pacific.Api;
-using Pacific.Core;
+using Pacific.Core.Accounts;
+using Pacific.Core.Authentication;
+using Pacific.Core.Passwords;
 using Pacific.Infrastructure;
 
 // An operator command, which runs instead of the API. It reads configuration as the API does.

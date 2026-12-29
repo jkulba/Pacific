@@ -1,4 +1,6 @@
-namespace Pacific.Core;
+using Pacific.Core.Passwords;
+
+namespace Pacific.Core.Accounts;
 
 public class User
 {

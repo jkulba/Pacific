@@ -1,5 +1,5 @@
 using Microsoft.EntityFrameworkCore;
-using Pacific.Core;
+using Pacific.Core.Accounts;
 using Pacific.Infrastructure;
 
 namespace Pacific.Infrastructure.Tests;

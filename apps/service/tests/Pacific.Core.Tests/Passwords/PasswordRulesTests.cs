@@ -1,4 +1,6 @@
-namespace Pacific.Core.Tests;
+using Pacific.Core.Passwords;
+
+namespace Pacific.Core.Tests.Passwords;
 
 public class PasswordRulesTests
 {

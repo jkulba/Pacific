@@ -1,6 +1,6 @@
 using System.Text;
 
-namespace Pacific.Core;
+namespace Pacific.Core.Passwords;
 
 internal static class PasswordText
 {

@@ -1,4 +1,4 @@
-namespace Pacific.Core;
+namespace Pacific.Core.Authentication;
 
 /// <summary>How failed sign-ins slow down guessing at one account.</summary>
 public static class Lockout

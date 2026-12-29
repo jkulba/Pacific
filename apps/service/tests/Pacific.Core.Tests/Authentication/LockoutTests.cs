@@ -1,4 +1,6 @@
-namespace Pacific.Core.Tests;
+using Pacific.Core.Authentication;
+
+namespace Pacific.Core.Tests.Authentication;
 
 public class LockoutTests
 {

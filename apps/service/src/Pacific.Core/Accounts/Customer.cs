@@ -1,4 +1,4 @@
-namespace Pacific.Core;
+namespace Pacific.Core.Accounts;
 
 public class Customer
 {

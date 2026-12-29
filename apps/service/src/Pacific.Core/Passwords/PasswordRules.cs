@@ -1,6 +1,6 @@
 using System.Text;
 
-namespace Pacific.Core;
+namespace Pacific.Core.Passwords;
 
 /// <summary>Why a new password was refused.</summary>
 public enum PasswordRuleViolation

@@ -2,7 +2,7 @@ using System.Security.Cryptography;
 using Microsoft.AspNetCore.Identity;
 using Microsoft.EntityFrameworkCore;
 using Microsoft.Extensions.Configuration;
-using Pacific.Core;
+using Pacific.Core.Passwords;
 using Pacific.Infrastructure.Tests;
 
 namespace Pacific.Api.Tests;

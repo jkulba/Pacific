@@ -2,7 +2,7 @@ using System.Security.Cryptography;
 using Microsoft.AspNetCore.Identity;
 using Microsoft.Extensions.Options;
 
-namespace Pacific.Core;
+namespace Pacific.Core.Passwords;
 
 /// <summary>
 /// Turns a password into the value to store, and verifies it. The value is a
