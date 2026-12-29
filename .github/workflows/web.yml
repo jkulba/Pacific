@@ -38,7 +38,16 @@ jobs:
         run: npm ci
 
       - name: Test
-        run: npm test
+        run: npm run coverage
+
+      # Also when a test failed, as long as there is a report.
+      - name: Coverage summary
+        if: ${{ !cancelled() }}
+        run: |
+          report=coverage/coverage.txt
+          if [[ -f $report ]]; then
+            printf '## Web coverage\n\n```\n%s\n```\n' "$(cat "$report")" >> "$GITHUB_STEP_SUMMARY"
+          fi
 
       - name: Build
         run: npm run build

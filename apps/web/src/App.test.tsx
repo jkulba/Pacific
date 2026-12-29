@@ -2,26 +2,9 @@ import { cleanup, render, screen } from '@testing-library/react';
 import userEvent from '@testing-library/user-event';
 import { afterEach, describe, expect, it, vi } from 'vitest';
 import { App } from './App';
+import { ada, held, stubApi } from './testApi';
 
-const ada = { userId: '1', userName: 'ada', customerId: 7, customerName: 'Initech' };
 const passphrase = 'a long enough passphrase'; // betterleaks:allow (made up for these tests)
-
-type Answer = number | typeof ada | Error;
-
-// Answers each "METHOD path" from its list in turn.
-function stubApi(answers: Record<string, Answer[]>) {
-  const fetch = vi.fn(async (path: string, init?: RequestInit) => {
-    const key = `${init?.method ?? 'GET'} ${path}`;
-    const answer = answers[key]?.shift();
-    if (answer === undefined) throw new Error(`Unexpected request: ${key}`);
-    if (answer instanceof Error) throw answer;
-    return typeof answer === 'number'
-      ? new Response(null, { status: answer })
-      : Response.json(answer);
-  });
-  vi.stubGlobal('fetch', fetch);
-  return fetch;
-}
 
 async function signIn() {
   const user = userEvent.setup();
@@ -119,5 +102,28 @@ describe('App', () => {
     await userEvent.click(await screen.findByRole('button', { name: 'Try again' }));
 
     expect(await screen.findByRole('heading', { name: 'ada' })).toBeTruthy();
+  });
+
+  it('says it is checking while it waits to hear whether there is a session', async () => {
+    const me = held();
+    stubApi({ 'GET /api/auth/me': [me.response] });
+
+    render(<App />);
+
+    expect(screen.getByRole('status').textContent).toBe('Checking your session…');
+    me.answer(new Response(null, { status: 401 }));
+    expect(await screen.findByLabelText('User name')).toBeTruthy();
+    expect(screen.queryByRole('status')).toBeNull();
+  });
+
+  it('keeps offering to try again while the API can’t be reached', async () => {
+    const fetch = stubApi({ 'GET /api/auth/me': [new Error('offline'), 502] });
+    render(<App />);
+
+    await userEvent.click(await screen.findByRole('button', { name: 'Try again' }));
+
+    expect(await screen.findByRole('button', { name: 'Try again' })).toBeTruthy();
+    expect(screen.queryByLabelText('User name')).toBeNull();
+    expect(fetch).toHaveBeenCalledTimes(2);
   });
 });
