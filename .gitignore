@@ -432,4 +432,5 @@ FodyWeavers.xsd
 
 # Web apps
 dist/
+coverage/
 .env.local

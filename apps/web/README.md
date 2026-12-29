@@ -13,9 +13,12 @@ Run these from `apps/web`.
 ```sh
 npm ci         # install
 npm test       # Vitest
+npm run coverage  # Vitest with coverage, reported in coverage/
 npm run build  # type-check, then build into dist/
 npm run dev    # http://localhost:5173
 ```
+
+CI runs `npm run coverage` and shows the table on the workflow run's page. No minimum coverage is enforced.
 
 ## Run it locally
 
