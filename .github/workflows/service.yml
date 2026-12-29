@@ -71,4 +71,13 @@ jobs:
           ../../databases/identity/apply.sh
 
       - name: Test
-        run: dotnet test --solution Pacific.slnx --configuration Release --no-build
+        run: ./run.sh test --configuration Release --no-build
+
+      # Also when a test failed, as long as there is a report.
+      - name: Coverage summary
+        if: ${{ !cancelled() }}
+        run: |
+          report=TestResults/coverage/SummaryGithub.md
+          if [[ -f $report ]]; then
+            cat "$report" >> "$GITHUB_STEP_SUMMARY"
+          fi

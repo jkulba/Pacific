@@ -17,11 +17,13 @@ api_pattern="^$root/$project/bin/.*/Pacific\.Api( |$)"
 
 usage() {
   cat >&2 <<USAGE
-usage: ./run.sh <start|stop|build|clean>
+usage: ./run.sh <start|stop|build|test|clean>
   start  stop, clean, build, then start the API in the background; fails unless it comes up
   stop   stop a running API
   build  build the solution and run the tests
-  clean  remove bin and obj from every src and tests project
+  test   run the tests with code coverage, and report it in TestResults/coverage;
+         further arguments go to dotnet test
+  clean  remove bin, obj and test results
 USAGE
   exit 2
 }
@@ -47,8 +49,8 @@ stop() {
 }
 
 clean() {
-  echo "Removing bin and obj..."
-  rm -rf src/*/bin src/*/obj tests/*/bin tests/*/obj
+  echo "Removing bin, obj and test results..."
+  rm -rf src/*/bin src/*/obj tests/*/bin tests/*/obj TestResults
 }
 
 build() {
@@ -59,6 +61,26 @@ build() {
 }
 
 # Sockets listening on the API's port, with the pid of each one that is ours to see.
+# Named run_tests because test is a shell builtin.
+run_tests() {
+  local status=0
+  # Results of an earlier run would be merged into this one.
+  rm -rf TestResults
+  dotnet tool restore
+  dotnet test --solution "$solution" --results-directory TestResults \
+    --coverage --coverage-output-format cobertura "$@" || status=$?
+
+  # Report what was covered even if a test failed, then fail.
+  if compgen -G 'TestResults/*.cobertura.xml' >/dev/null; then
+    dotnet reportgenerator '-reports:TestResults/*.cobertura.xml' -targetdir:TestResults/coverage \
+      '-reporttypes:Html;TextSummary;MarkdownSummaryGithub' \
+      '-assemblyfilters:+Pacific.*;-*.Tests' '-filefilters:-*/obj/*' -verbosity:Warning
+    cat TestResults/coverage/Summary.txt
+    echo "HTML report: $PWD/TestResults/coverage/index.html"
+  fi
+  return "$status"
+}
+
 listeners() {
   ss -H -ltnp "sport = :$port"
 }
@@ -109,8 +131,13 @@ start() {
   echo "API is up on port $port."
 }
 
-[[ $# -eq 1 ]] || usage
-case $1 in
-  start | stop | build | clean) "$1" ;;
+[[ $# -ge 1 ]] || usage
+target=$1
+shift
+# Only test takes further arguments.
+[[ $target == test || $# -eq 0 ]] || usage
+case $target in
+  start | stop | build | clean) "$target" ;;
+  test) run_tests "$@" ;;
   *) usage ;;
 esac

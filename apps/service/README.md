@@ -138,10 +138,13 @@ Run these from `apps/service`.
 ./run.sh start  # stop, clean, build, then start the API in the background
 ./run.sh stop   # stop a running API
 ./run.sh build  # build the solution and run the tests
-./run.sh clean  # remove bin and obj from every src and tests project
+./run.sh test   # run the tests with code coverage
+./run.sh clean  # remove bin, obj and test results
 ```
 
 `start` returns once the API is listening, and fails if it stops first or port 5186 is already in use. It needs `ss`, so it runs on Linux.
+
+`test` prints a coverage summary and writes an HTML report to `TestResults/coverage/index.html`. Arguments after `test` go to `dotnet test`. Coverage is collected by [Microsoft.Testing.Extensions.CodeCoverage](https://learn.microsoft.com/dotnet/core/testing/microsoft-testing-platform-code-coverage) and reported by ReportGenerator, a local tool pinned in `dotnet-tools.json`. CI runs the same target and shows the summary on the workflow run's page. No minimum coverage is enforced.
 
 The individual `dotnet` commands are below.
 
@@ -151,7 +154,7 @@ Build:
 dotnet build Pacific.slnx
 ```
 
-Test (Microsoft.Testing.Platform, set in the repo's `global.json`). `ConnectionStrings__Pacific` must be set, here and for `./run.sh build`:
+Test (Microsoft.Testing.Platform, set in the repo's `global.json`). `ConnectionStrings__Pacific` must be set, here and for `./run.sh build` and `./run.sh test`:
 
 ```sh
 dotnet test --solution Pacific.slnx
