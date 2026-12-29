@@ -1,5 +1,6 @@
 using Microsoft.EntityFrameworkCore;
 using Pacific.Core.Accounts;
+using Pacific.Core.Passwords;
 using Pacific.Infrastructure;
 
 namespace Pacific.Infrastructure.Tests;
@@ -143,12 +144,170 @@ public class UserRepositoryTests(TestDatabase database) : IClassFixture<TestData
         Assert.Equal(utc, read?.LockoutEndUtc);
     }
 
-    private async Task<Customer> AddCustomerAsync()
+    [Fact]
+    public async Task A_missing_customer_or_user_reads_as_null()
     {
-        var customer = new Customer { Name = "Acme" };
+        await using var context = database.CreateContext();
+        var repository = new UserRepository(context);
+
+        Assert.Null(await repository.GetCustomerAsync(int.MaxValue, Cancellation));
+        Assert.Null(await repository.GetUserAsync(Guid.NewGuid(), Cancellation));
+    }
+
+    [Fact]
+    public async Task A_customer_is_found_by_name_ignoring_case_and_the_oldest_wins()
+    {
+        var name = $"Initech {Guid.NewGuid():N}";
+        var oldest = await AddCustomerAsync(name);
+        await AddCustomerAsync(name.ToUpperInvariant());
+        await using var context = database.CreateContext();
+        var repository = new UserRepository(context);
+
+        var found = await repository.FindCustomerByNameAsync(name.ToLowerInvariant(), Cancellation);
+        var unknown = await repository.FindCustomerByNameAsync($"{name} Ltd", Cancellation);
+
+        Assert.Equal(oldest.CustomerId, found?.CustomerId);
+        Assert.Null(unknown);
+    }
+
+    [Fact]
+    public async Task An_attempt_is_recorded_if_the_count_is_as_expected()
+    {
+        var user = await AddUserAsync(u => u.AccessFailedCount = 4);
+        var other = await AddUserAsync(u => u.AccessFailedCount = 4);
+        var lockoutEnd = new DateTime(2030, 1, 1, 0, 1, 0, DateTimeKind.Utc);
+        await using var context = database.CreateContext();
+
+        var recorded = await new UserRepository(context)
+            .TryRecordAttemptAsync(user.UserId, 4, lockoutEnd, Cancellation);
+
+        Assert.True(recorded);
+        user.AccessFailedCount = 5;
+        user.LockoutEndUtc = lockoutEnd;
+        await AssertStoredAsync(user);
+        await AssertStoredAsync(other);
+    }
+
+    [Fact]
+    public async Task An_attempt_is_not_recorded_if_the_count_has_changed()
+    {
+        var user = await AddUserAsync(u => u.AccessFailedCount = 5);
+        await using var context = database.CreateContext();
+        var repository = new UserRepository(context);
+
+        var stale = await repository.TryRecordAttemptAsync(user.UserId, 4, DateTime.UtcNow, Cancellation);
+        var unknown = await repository.TryRecordAttemptAsync(Guid.NewGuid(), 5, null, Cancellation);
+
+        Assert.False(stale);
+        Assert.False(unknown);
+        await AssertStoredAsync(user);
+    }
+
+    [Fact]
+    public async Task Only_one_of_several_attempts_made_from_the_same_count_is_recorded()
+    {
+        var user = await AddUserAsync();
+
+        // A context each, as separate requests would have.
+        var recorded = await Task.WhenAll(Enumerable.Range(0, 10).Select(async _ =>
+        {
+            await using var context = database.CreateContext();
+            return await new UserRepository(context).TryRecordAttemptAsync(user.UserId, 0, null, Cancellation);
+        }));
+
+        Assert.Single(recorded, true);
+        user.AccessFailedCount = 1;
+        await AssertStoredAsync(user);
+    }
+
+    [Fact]
+    public async Task Resetting_failures_clears_the_count_and_lockout_of_that_user_only()
+    {
+        Action<User> locked = u =>
+        {
+            u.AccessFailedCount = 5;
+            u.LockoutEndUtc = new DateTime(2030, 1, 1, 0, 1, 0, DateTimeKind.Utc);
+        };
+        var user = await AddUserAsync(locked);
+        var other = await AddUserAsync(locked);
+        await using var context = database.CreateContext();
+
+        await new UserRepository(context).ResetFailuresAsync(user.UserId, Cancellation);
+
+        user.AccessFailedCount = 0;
+        user.LockoutEndUtc = null;
+        await AssertStoredAsync(user);
+        await AssertStoredAsync(other);
+    }
+
+    [Fact]
+    public async Task A_password_is_replaced_if_it_is_still_the_previous_one()
+    {
+        // Both users have the same stored password, so only the id tells them apart.
+        var user = await AddUserAsync();
+        var other = await AddUserAsync();
+        var replacement = new HashedPassword([4, 5, 6], "k2");
+        await using var context = database.CreateContext();
+
+        await new UserRepository(context)
+            .ReplacePasswordAsync(user.UserId, user.Password, replacement, Cancellation);
+
+        user.Password = replacement;
+        await AssertStoredAsync(user);
+        await AssertStoredAsync(other);
+    }
+
+    [Fact]
+    public async Task A_password_that_has_since_changed_is_not_replaced()
+    {
+        var user = await AddUserAsync();
+        var previous = new HashedPassword([9, 9, 9], "k1");
+        await using var context = database.CreateContext();
+
+        await new UserRepository(context)
+            .ReplacePasswordAsync(user.UserId, previous, new([4, 5, 6], "k2"), Cancellation);
+
+        await AssertStoredAsync(user);
+    }
+
+    [Fact]
+    public async Task Disabling_a_user_changes_nothing_else_and_nobody_else()
+    {
+        var user = await AddUserAsync(u => u.AccessFailedCount = 100);
+        var other = await AddUserAsync();
+        await using var context = database.CreateContext();
+
+        await new UserRepository(context).DisableAsync(user.UserId, Cancellation);
+
+        user.IsDisabled = true;
+        await AssertStoredAsync(user);
+        await AssertStoredAsync(other);
+    }
+
+    private async Task<Customer> AddCustomerAsync(string name = "Acme")
+    {
+        var customer = new Customer { Name = name };
         await using var context = database.CreateContext();
         await new UserRepository(context).AddCustomerAsync(customer, Cancellation);
         return customer;
+    }
+
+    // Under a customer and a name of its own.
+    private async Task<User> AddUserAsync(Action<User>? change = null)
+    {
+        var user = NewUser(await AddCustomerAsync(), $"user-{Guid.NewGuid():N}");
+        change?.Invoke(user);
+        await using var context = database.CreateContext();
+        await new UserRepository(context).AddUserAsync(user, Cancellation);
+        return user;
+    }
+
+    // Every property, read afresh.
+    private async Task AssertStoredAsync(User expected)
+    {
+        await using var context = database.CreateContext();
+        var stored = await new UserRepository(context).GetUserAsync(expected.UserId, Cancellation);
+        Assert.Equivalent(expected, stored, strict: true);
     }
 
     // All tests share one database, so each user needs a name of its own.
