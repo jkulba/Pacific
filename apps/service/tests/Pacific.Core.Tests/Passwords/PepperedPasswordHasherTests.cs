@@ -2,8 +2,9 @@ using System.Buffers.Binary;
 using System.Security.Cryptography;
 using Microsoft.AspNetCore.Identity;
 using Microsoft.Extensions.Options;
+using Pacific.Core.Passwords;
 
-namespace Pacific.Core.Tests;
+namespace Pacific.Core.Tests.Passwords;
 
 public class PepperedPasswordHasherTests
 {

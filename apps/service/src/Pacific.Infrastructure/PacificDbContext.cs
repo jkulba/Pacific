@@ -1,6 +1,6 @@
 using Microsoft.EntityFrameworkCore;
 using Microsoft.EntityFrameworkCore.Storage.ValueConversion;
-using Pacific.Core;
+using Pacific.Core.Accounts;
 
 namespace Pacific.Infrastructure;
 

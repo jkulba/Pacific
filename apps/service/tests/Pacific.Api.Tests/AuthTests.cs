@@ -11,7 +11,8 @@ using Microsoft.EntityFrameworkCore;
 using Microsoft.Extensions.Configuration;
 using Microsoft.Extensions.DependencyInjection;
 using Microsoft.Extensions.Options;
-using Pacific.Core;
+using Pacific.Core.Accounts;
+using Pacific.Core.Passwords;
 using Pacific.Infrastructure.Tests;
 
 namespace Pacific.Api.Tests;

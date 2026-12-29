@@ -1,7 +1,8 @@
 using System.Security.Claims;
 using Microsoft.AspNetCore.Authentication;
 using Microsoft.AspNetCore.Http.HttpResults;
-using Pacific.Core;
+using Pacific.Core.Accounts;
+using Pacific.Core.Authentication;
 
 namespace Pacific.Api;
 

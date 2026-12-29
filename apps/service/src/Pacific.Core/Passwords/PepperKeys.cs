@@ -1,4 +1,4 @@
-namespace Pacific.Core;
+namespace Pacific.Core.Passwords;
 
 /// <summary>The keys that stored password hashes are encrypted with.</summary>
 public sealed class PepperKeys

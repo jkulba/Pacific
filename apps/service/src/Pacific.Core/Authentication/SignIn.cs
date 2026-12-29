@@ -1,6 +1,8 @@
 using Microsoft.AspNetCore.Identity;
+using Pacific.Core.Accounts;
+using Pacific.Core.Passwords;
 
-namespace Pacific.Core;
+namespace Pacific.Core.Authentication;
 
 /// <summary>Decides whether a user name and password may sign in.</summary>
 public class SignIn(IUserRepository repository, PepperedPasswordHasher hasher, TimeProvider clock)

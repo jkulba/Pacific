@@ -1,4 +1,7 @@
-namespace Pacific.Core.Tests;
+using Pacific.Core.Accounts;
+using Pacific.Core.Passwords;
+
+namespace Pacific.Core.Tests.Accounts;
 
 public class UserTests
 {

@@ -5,7 +5,10 @@ ASP.NET Core web API for Pacific, on .NET 10.
 ## Layout
 
 - `src/Pacific.Api`: the web API host. Depends on Core and Infrastructure.
-- `src/Pacific.Core`: domain logic. No project dependencies.
+- `src/Pacific.Core`: domain logic. No project dependencies. Organized by topic, with a namespace for each folder; `tests/Pacific.Core.Tests` mirrors it:
+  - `Accounts`: customers, users, their repository interface and provisioning.
+  - `Authentication`: sign-in and lockout.
+  - `Passwords`: password rules, hashing and pepper keys.
 - `src/Pacific.Infrastructure`: data access and external integrations. Depends on Core.
 - `tests/Pacific.*.Tests`: xUnit v3 tests, one project per `src` project.
 

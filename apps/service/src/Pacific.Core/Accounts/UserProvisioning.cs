@@ -1,6 +1,7 @@
 using System.Security.Cryptography;
+using Pacific.Core.Passwords;
 
-namespace Pacific.Core;
+namespace Pacific.Core.Accounts;
 
 /// <summary>Adds users, and their customers, for an operator.</summary>
 public class UserProvisioning(IUserRepository repository, PepperedPasswordHasher hasher)

@@ -1,6 +1,7 @@
 using System.Data.Common;
 using Microsoft.EntityFrameworkCore;
-using Pacific.Core;
+using Pacific.Core.Accounts;
+using Pacific.Core.Passwords;
 using Pacific.Infrastructure;
 
 namespace Pacific.Api;

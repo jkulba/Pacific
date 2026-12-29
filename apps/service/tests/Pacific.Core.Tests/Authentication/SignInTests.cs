@@ -1,7 +1,10 @@
 using System.Diagnostics;
 using System.Security.Cryptography;
+using Pacific.Core.Accounts;
+using Pacific.Core.Authentication;
+using Pacific.Core.Passwords;
 
-namespace Pacific.Core.Tests;
+namespace Pacific.Core.Tests.Authentication;
 
 public class SignInTests
 {
