@@ -70,6 +70,11 @@ public class SignInTests
         public Task ResetFailuresAsync(Guid userId, CancellationToken cancellationToken = default) =>
             throw new NotSupportedException();
 
+        public Task ReplacePasswordAsync(
+            Guid userId, HashedPassword previous, HashedPassword replacement,
+            CancellationToken cancellationToken = default) =>
+            throw new NotSupportedException();
+
         public Task DisableAsync(Guid userId, CancellationToken cancellationToken = default) =>
             throw new NotSupportedException();
     }

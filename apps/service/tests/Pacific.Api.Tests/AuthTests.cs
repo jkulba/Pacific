@@ -1,11 +1,16 @@
 using System.Net;
 using System.Net.Http.Json;
+using System.Security.Cryptography;
 using System.Text.Json;
 using Microsoft.AspNetCore.Authentication.Cookies;
+using Microsoft.AspNetCore.Hosting;
+using Microsoft.AspNetCore.Identity;
 using Microsoft.AspNetCore.Mvc.Testing;
 using Microsoft.AspNetCore.TestHost;
 using Microsoft.EntityFrameworkCore;
+using Microsoft.Extensions.Configuration;
 using Microsoft.Extensions.DependencyInjection;
+using Microsoft.Extensions.Options;
 using Pacific.Core;
 using Pacific.Infrastructure.Tests;
 
@@ -304,6 +309,97 @@ public class AuthTests(TestDatabase database) : IClassFixture<TestDatabase>, IAs
 
         Assert.Equal(HttpStatusCode.TooManyRequests, response.StatusCode);
         Assert.Equal(HttpStatusCode.Unauthorized, elsewhere.StatusCode);
+    }
+
+    [Fact]
+    public async Task A_user_on_an_older_key_signs_in_and_is_moved_to_the_current_one()
+    {
+        var userName = await AddUserAsync();
+        var before = await FindUserAsync(userName);
+        var newKey = Convert.ToBase64String(RandomNumberGenerator.GetBytes(32));
+        // The same API after rotation: a new current key, with the old one still configured.
+        await using var rotated = _factory.WithWebHostBuilder(builder => builder.ConfigureAppConfiguration(
+            configuration => configuration.AddInMemoryCollection(new Dictionary<string, string?>
+            {
+                ["Auth:Pepper:CurrentKeyId"] = "new",
+                ["Auth:Pepper:Keys:new"] = newKey,
+            })));
+        using var client = CreateClient(rotated);
+
+        using var login = await LoginAsync(client, userName, Password);
+        using var me = await client.GetAsync("/api/auth/me", Cancellation);
+
+        Assert.Equal(HttpStatusCode.OK, login.StatusCode);
+        Assert.Equal(HttpStatusCode.OK, me.StatusCode);
+        var after = await FindUserAsync(userName);
+        Assert.Equal("new", after.PepperKeyId);
+        Assert.Equal(before.SecurityStamp, after.SecurityStamp);
+        // Readable without the old key.
+        var newOnly = new PepperedPasswordHasher(
+            PepperKeys.Parse("new", new Dictionary<string, string?> { ["new"] = newKey }));
+        Assert.Equal(PasswordVerificationResult.Success, newOnly.Verify(after.Password, Password));
+    }
+
+    [Fact]
+    public async Task A_hash_with_a_lower_cost_is_redone_at_sign_in()
+    {
+        var userName = await AddUserAsync();
+        var weak = await StoreWeakHashAsync(userName);
+        var hasher = _factory.Services.GetRequiredService<PepperedPasswordHasher>();
+        Assert.Equal(PasswordVerificationResult.SuccessRehashNeeded, hasher.Verify(weak, Password));
+        using var client = CreateClient();
+
+        using var response = await LoginAsync(client, userName, Password);
+
+        Assert.Equal(HttpStatusCode.OK, response.StatusCode);
+        var user = await FindUserAsync(userName);
+        Assert.Equal(PasswordVerificationResult.Success, hasher.Verify(user.Password, Password));
+    }
+
+    [Theory]
+    [InlineData("not the right passphrase", false)]
+    [InlineData(Password, true)]
+    public async Task A_refused_sign_in_leaves_the_stored_hash_alone(string password, bool disabled)
+    {
+        var userName = await AddUserAsync();
+        var weak = await StoreWeakHashAsync(userName);
+        await ChangeUserAsync(userName, user => user.IsDisabled = disabled);
+        using var client = CreateClient();
+
+        using var response = await LoginAsync(client, userName, password);
+
+        Assert.Equal(HttpStatusCode.Unauthorized, response.StatusCode);
+        Assert.Equal(weak.PasswordHash, (await FindUserAsync(userName)).PasswordHash);
+    }
+
+    [Fact]
+    public async Task An_up_to_date_hash_is_left_as_it_is()
+    {
+        var userName = await AddUserAsync();
+        var before = await FindUserAsync(userName);
+        using var client = CreateClient();
+
+        using var response = await LoginAsync(client, userName, Password);
+
+        Assert.Equal(HttpStatusCode.OK, response.StatusCode);
+        Assert.Equal(before.PasswordHash, (await FindUserAsync(userName)).PasswordHash);
+    }
+
+    // Stored as an earlier version with a lower iteration count would have: a PasswordHasher hash,
+    // encrypted with AES-GCM and laid out as nonce, ciphertext, tag.
+    private async Task<HashedPassword> StoreWeakHashAsync(string userName)
+    {
+        var keys = _factory.Services.GetRequiredService<PepperKeys>();
+        var hasher = new PasswordHasher<object>(
+            Options.Create(new PasswordHasherOptions { IterationCount = 10_000 }));
+        var hash = Convert.FromBase64String(hasher.HashPassword(new object(), Password));
+        var stored = new byte[12 + hash.Length + 16];
+        RandomNumberGenerator.Fill(stored.AsSpan(0, 12));
+        using var aes = new AesGcm(keys.Current, 16);
+        aes.Encrypt(stored.AsSpan(0, 12), hash, stored.AsSpan(12, hash.Length), stored.AsSpan(12 + hash.Length));
+        var weak = new HashedPassword(stored, keys.CurrentKeyId);
+        await ChangeUserAsync(userName, user => user.Password = weak);
+        return weak;
     }
 
     private WebApplicationFactory<Program> WithClock(Clock clock) =>

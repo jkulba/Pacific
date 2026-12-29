@@ -32,5 +32,13 @@ public interface IUserRepository
     /// <summary>Clears the user's failed count and lockout.</summary>
     Task ResetFailuresAsync(Guid userId, CancellationToken cancellationToken = default);
 
+    /// <summary>
+    /// Stores the same password hashed afresh, unless what is stored is no longer
+    /// <paramref name="previous"/>.
+    /// </summary>
+    Task ReplacePasswordAsync(
+        Guid userId, HashedPassword previous, HashedPassword replacement,
+        CancellationToken cancellationToken = default);
+
     Task DisableAsync(Guid userId, CancellationToken cancellationToken = default);
 }

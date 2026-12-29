@@ -66,6 +66,17 @@ public class UserRepository(PacificDbContext context) : IUserRepository
                     .SetProperty(user => user.LockoutEndUtc, (DateTime?)null),
                 cancellationToken);
 
+    public Task ReplacePasswordAsync(
+        Guid userId, HashedPassword previous, HashedPassword replacement,
+        CancellationToken cancellationToken = default) =>
+        context.Users
+            .Where(user => user.UserId == userId && user.PasswordHash == previous.PasswordHash)
+            .ExecuteUpdateAsync(
+                update => update
+                    .SetProperty(user => user.PasswordHash, replacement.PasswordHash)
+                    .SetProperty(user => user.PepperKeyId, replacement.PepperKeyId),
+                cancellationToken);
+
     public Task DisableAsync(Guid userId, CancellationToken cancellationToken = default) =>
         context.Users
             .Where(user => user.UserId == userId)
