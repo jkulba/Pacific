@@ -25,21 +25,24 @@ public class UserProvisioning(IUserRepository repository, PepperedPasswordHasher
         }
 
         var customer = await repository.FindCustomerByNameAsync(customerName, cancellationToken);
+        var user = new User
+        {
+            // A new customer has no id until it is stored.
+            CustomerId = customer?.CustomerId ?? 0,
+            UserName = userName,
+            Password = hasher.Hash(password),
+            SecurityStamp = Convert.ToHexString(RandomNumberGenerator.GetBytes(32)),
+        };
+
         if (customer is null)
         {
-            customer = new Customer { Name = customerName };
-            await repository.AddCustomerAsync(customer, cancellationToken);
+            await repository.AddCustomerWithUserAsync(new Customer { Name = customerName }, user, cancellationToken);
+        }
+        else
+        {
+            await repository.AddUserAsync(user, cancellationToken);
         }
 
-        await repository.AddUserAsync(
-            new User
-            {
-                CustomerId = customer.CustomerId,
-                UserName = userName,
-                Password = hasher.Hash(password),
-                SecurityStamp = Convert.ToHexString(RandomNumberGenerator.GetBytes(32)),
-            },
-            cancellationToken);
         return null;
     }
 

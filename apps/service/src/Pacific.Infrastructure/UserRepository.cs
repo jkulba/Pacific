@@ -29,6 +29,17 @@ public class UserRepository(PacificDbContext context) : IUserRepository
         await SaveAsync(cancellationToken);
     }
 
+    public async Task AddCustomerWithUserAsync(
+        Customer customer, User user, CancellationToken cancellationToken = default)
+    {
+        // Rolled back when disposed, unless committed.
+        await using var transaction = await context.Database.BeginTransactionAsync(cancellationToken);
+        await AddCustomerAsync(customer, cancellationToken);
+        user.CustomerId = customer.CustomerId;
+        await AddUserAsync(user, cancellationToken);
+        await transaction.CommitAsync(cancellationToken);
+    }
+
     public Task<User?> GetUserAsync(Guid userId, CancellationToken cancellationToken = default) =>
         context.Users.AsNoTracking().SingleOrDefaultAsync(user => user.UserId == userId, cancellationToken);
 
