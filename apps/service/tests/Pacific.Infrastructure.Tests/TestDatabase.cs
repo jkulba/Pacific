@@ -1,6 +1,7 @@
 using System.Text.RegularExpressions;
 using Microsoft.Data.SqlClient;
 using Microsoft.EntityFrameworkCore;
+using Microsoft.Extensions.Configuration;
 using Pacific.Infrastructure;
 
 namespace Pacific.Infrastructure.Tests;
@@ -11,7 +12,8 @@ namespace Pacific.Infrastructure.Tests;
 /// </summary>
 public class TestDatabase : IAsyncLifetime
 {
-    private const string Variable = "ConnectionStrings__Pacific";
+    // The UserSecretsId of Pacific.Api, so that a developer sets the connection string once.
+    private const string UserSecretsId = "pacific-api";
 
     private readonly string _name;
     private string _server = "";
@@ -50,10 +52,16 @@ public class TestDatabase : IAsyncLifetime
 
     private async Task CreateAsync()
     {
-        _server = Environment.GetEnvironmentVariable(Variable) is { Length: > 0 } value
+        // The environment variable, which CI sets, overrides the user secret.
+        var configuration = new ConfigurationBuilder()
+            .AddUserSecrets(UserSecretsId)
+            .AddEnvironmentVariables()
+            .Build();
+        _server = configuration.GetConnectionString("Pacific") is { Length: > 0 } value
             ? value
             : throw new InvalidOperationException(
-                $"Set the {Variable} environment variable to a SQL Server connection string. "
+                "Set ConnectionStrings:Pacific in the user secrets of Pacific.Api, or the "
+                + "ConnectionStrings__Pacific environment variable, to a SQL Server connection string. "
                 + "These tests create and drop their own database. See apps/service/README.md.");
 
         await ExecuteAsync("master", $"CREATE DATABASE [{_name}]");

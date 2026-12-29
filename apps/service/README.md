@@ -52,12 +52,7 @@ The tests make up their own key, so they don't need one.
 
 The `Pacific` database is created by the scripts in [`databases/identity/`](../../databases/identity/README.md).
 
-The repository tests need a real SQL Server, and read its connection string from `ConnectionStrings__Pacific`. Set it in your shell; never commit it:
-
-```sh
-read -rsp 'SQL Server password: ' password
-export ConnectionStrings__Pacific="Server=localhost,1433;User Id=sa;Password=$password;TrustServerCertificate=True"
-```
+The repository and API tests need a real SQL Server. Locally they read the connection string from the API's [user secrets](#create-a-user), so if you have set it there for `create-user`, there is nothing more to do. The `ConnectionStrings__Pacific` environment variable overrides it, and is how CI provides it. Never commit a connection string.
 
 The tests ignore any database named in the connection string. They create their own `Pacific_test_<id>` database from the scripts and drop it afterwards, so the login needs permission to create databases. A test run that is killed can leave its database behind.
 
@@ -154,7 +149,7 @@ Build:
 dotnet build Pacific.slnx
 ```
 
-Test (Microsoft.Testing.Platform, set in the repo's `global.json`). `ConnectionStrings__Pacific` must be set, here and for `./run.sh build` and `./run.sh test`:
+Test (Microsoft.Testing.Platform, set in the repo's `global.json`). A [connection string](#database) is needed, here and for `./run.sh build` and `./run.sh test`:
 
 ```sh
 dotnet test --solution Pacific.slnx
