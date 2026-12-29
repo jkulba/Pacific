@@ -1,5 +1,6 @@
 using System.Diagnostics;
 using System.Security.Cryptography;
+using System.Text;
 using Pacific.Core.Accounts;
 using Pacific.Core.Authentication;
 using Pacific.Core.Passwords;
@@ -11,16 +12,8 @@ public class SignInTests
     [Fact]
     public async Task An_unknown_user_name_takes_as_much_work_as_a_wrong_password()
     {
-        var keys = PepperKeys.Parse(
-            "k", new Dictionary<string, string?> { ["k"] = Convert.ToBase64String(RandomNumberGenerator.GetBytes(32)) });
-        var hasher = new PepperedPasswordHasher(keys);
-        var user = new User
-        {
-            CustomerId = 1,
-            UserName = "known",
-            Password = hasher.Hash("a long enough passphrase"),
-            SecurityStamp = "stamp",
-        };
+        var hasher = NewHasher();
+        var user = NewUser(hasher.Hash("a long enough passphrase"));
         var signIn = new SignIn(new OneUser(user), hasher, TimeProvider.System);
 
         var wrongPassword = await FastestAsync(signIn, "known");
@@ -29,6 +22,31 @@ public class SignInTests
         // A lookup alone takes microseconds, and the hashing tens of milliseconds or more.
         Assert.True(unknownName > wrongPassword / 3, $"unknown name {unknownName}, wrong password {wrongPassword}");
     }
+
+    // A password is measured after it is normalized, but a keyboard may send it decomposed, which is longer.
+    [Theory]
+    [InlineData('\uAC01', 100)] // A Korean syllable, three characters when decomposed.
+    [InlineData('\u1F82', 128)] // A Greek letter, four when decomposed, at the longest length allowed.
+    public async Task An_accepted_password_signs_in_when_typed_decomposed(char character, int length)
+    {
+        var composed = new string(character, length);
+        var typed = composed.Normalize(NormalizationForm.FormD);
+        Assert.Null(PasswordRules.Check(composed, "known"));
+        var hasher = NewHasher();
+        var user = NewUser(hasher.Hash(composed));
+        var signIn = new SignIn(new OneUser(user), hasher, TimeProvider.System);
+
+        var signedIn = await signIn.VerifyAsync("known", typed, TestContext.Current.CancellationToken);
+
+        Assert.Same(user, signedIn);
+    }
+
+    private static PepperedPasswordHasher NewHasher() =>
+        new(PepperKeys.Parse(
+            "k", new Dictionary<string, string?> { ["k"] = Convert.ToBase64String(RandomNumberGenerator.GetBytes(32)) }));
+
+    private static User NewUser(HashedPassword password) =>
+        new() { CustomerId = 1, UserName = "known", Password = password, SecurityStamp = "stamp" };
 
     private static async Task<TimeSpan> FastestAsync(SignIn signIn, string userName)
     {
@@ -71,7 +89,7 @@ public class SignInTests
             Task.FromResult(true);
 
         public Task ResetFailuresAsync(Guid userId, CancellationToken cancellationToken = default) =>
-            throw new NotSupportedException();
+            Task.CompletedTask;
 
         public Task ReplacePasswordAsync(
             Guid userId, HashedPassword previous, HashedPassword replacement,

@@ -7,9 +7,11 @@ namespace Pacific.Core.Authentication;
 /// <summary>Decides whether a user name and password may sign in.</summary>
 public class SignIn(IUserRepository repository, PepperedPasswordHasher hasher, TimeProvider clock)
 {
-    // No name or password that was accepted is longer. They are refused before any work is done.
+    // Longer than any accepted name or password as typed. They are refused before any work is done.
     private const int MaxUserNameLength = 256;
-    private const int MaxPasswordLength = 2 * PasswordRules.MaxLength;
+
+    // PasswordRules counts code points in form C. Typed decomposed, each can be up to four UTF-16 units.
+    private const int MaxPasswordLength = 4 * PasswordRules.MaxLength;
 
     /// <summary>
     /// The user, or null if they may not sign in. The reason isn't given. An unknown user name and
