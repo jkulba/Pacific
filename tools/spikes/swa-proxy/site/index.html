@@ -1,0 +1,53 @@
+<!doctype html>
+<html lang="en">
+  <head>
+    <meta charset="utf-8" />
+    <meta name="viewport" content="width=device-width, initial-scale=1" />
+    <title>Static Web Apps proxy spike</title>
+    <style>
+      body { font-family: sans-serif; max-width: 50rem; margin: 2rem auto; padding: 0 1rem; }
+      pre { background: #eee; padding: 1rem; white-space: pre-wrap; overflow-wrap: anywhere; }
+    </style>
+  </head>
+  <body>
+    <h1>Static Web Apps proxy spike</h1>
+    <button type="button" id="run">Run the checks</button>
+    <pre id="out"></pre>
+    <script>
+      const out = document.getElementById('out');
+      const csrf = { 'X-CSRF': '1' };
+
+      async function call(method, path) {
+        const response = await fetch(path, { method, headers: csrf, cache: 'no-store' });
+        if (!response.ok) throw new Error(`${method} ${path} answered ${response.status}`);
+        return response.status === 204 ? null : response.json();
+      }
+
+      const line = (ok, text) => `${ok ? 'PASS' : 'FAIL'}  ${text}\n`;
+
+      document.getElementById('run').addEventListener('click', async () => {
+        out.textContent = 'Running…';
+        try {
+          const { sent } = await call('POST', '/api/spike/set');
+          const post = await call('POST', '/api/spike/echo');
+          const get = await call('GET', '/api/spike/echo');
+          const visible = document.cookie.includes('__Host-Spike');
+          await call('POST', '/api/spike/clear');
+          const cleared = await call('GET', '/api/spike/echo');
+
+          out.textContent =
+            line(post.spikeCookie === sent, 'Set-Cookie reached the browser and Cookie came back unchanged') +
+            line(get.spikeCookie === sent, 'Cookie is sent with GET too') +
+            line(!visible, 'the cookie is hidden from scripts') +
+            line(cleared.spikeCookie === null, 'the cookie can be cleared') +
+            line(post.headers['X-CSRF'] === '1', `X-CSRF arrived: ${post.headers['X-CSRF']}`) +
+            line(post.headers['Sec-Fetch-Site'] === 'same-origin',
+              `Sec-Fetch-Site arrived: ${post.headers['Sec-Fetch-Site']}`) +
+            '\nWhat the API saw on the POST:\n' + JSON.stringify(post, null, 2);
+        } catch (error) {
+          out.textContent = `FAIL  ${error.message}`;
+        }
+      });
+    </script>
+  </body>
+</html>
