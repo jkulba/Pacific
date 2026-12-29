@@ -107,6 +107,24 @@ UPDATE Users SET IsDisabled = 0, AccessFailedCount = 0, LockoutEndUtc = NULL WHE
 
 `POST /api/auth/login` also takes at most 100 requests a minute, counted across all clients, and answers 429 beyond that. So one client can use up the limit for everyone. Limits per client wait for the hosting spike (#11). The count is kept in memory, by each instance of the API.
 
+## Rotate the pepper key
+
+Nobody has to reset a password. A user still on an older key is moved to the current one the next time they sign in, which needs the older key to still be configured.
+
+1. Make a new key: `openssl rand -base64 32`.
+2. Add it as `Auth__Pepper__Keys__<new id>`, keeping the old key and `Auth__Pepper__CurrentKeyId` as they are, and restart. With more than one instance of the API, do this on all of them before the next step, so that every instance can read what any other writes.
+3. Set `Auth__Pepper__CurrentKeyId` to the new id and restart.
+
+An old key can be removed once no user is on it:
+
+```sql
+SELECT PepperKeyId, COUNT(*) AS Users FROM dbo.Users GROUP BY PepperKeyId;
+```
+
+Users who never sign in, and disabled users, stay on the old key. **If you remove a key that rows still use, those users can't sign in.** It looks to them like a wrong password and counts towards [lockout](#lockout-and-rate-limit). There is no password reset yet, so put the key back.
+
+A hash made with a lower iteration count than the current one is redone at sign-in in the same way.
+
 ## Commands
 
 Run these from `apps/service`.

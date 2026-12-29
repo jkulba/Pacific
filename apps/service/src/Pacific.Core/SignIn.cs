@@ -35,14 +35,14 @@ public class SignIn(IUserRepository repository, PepperedPasswordHasher hasher, T
         var failures = await RecordAttemptAsync(user, cancellationToken);
 
         // Verified even when the attempt is refused, so that it takes as long as any other.
-        var verified = hasher.Verify(user.Password, password) != PasswordVerificationResult.Failed;
+        var verification = hasher.Verify(user.Password, password);
 
         if (failures is null)
         {
             return null;
         }
 
-        if (!verified)
+        if (verification == PasswordVerificationResult.Failed)
         {
             if (failures >= Lockout.DisableAt)
             {
@@ -53,6 +53,14 @@ public class SignIn(IUserRepository repository, PepperedPasswordHasher hasher, T
         }
 
         await repository.ResetFailuresAsync(user.UserId, cancellationToken);
+        // The one moment the password is to hand, so bring an old key or a lower cost up to date.
+        if (verification == PasswordVerificationResult.SuccessRehashNeeded)
+        {
+            var replacement = hasher.Hash(password);
+            await repository.ReplacePasswordAsync(user.UserId, user.Password, replacement, cancellationToken);
+            user.Password = replacement;
+        }
+
         user.AccessFailedCount = 0;
         user.LockoutEndUtc = null;
         return user;
