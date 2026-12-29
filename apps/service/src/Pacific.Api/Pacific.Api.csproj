@@ -13,4 +13,8 @@
     <ProjectReference Include="..\Pacific.Infrastructure\Pacific.Infrastructure.csproj" />
   </ItemGroup>
 
+  <ItemGroup>
+    <InternalsVisibleTo Include="Pacific.Api.Tests" />
+  </ItemGroup>
+
 </Project>
