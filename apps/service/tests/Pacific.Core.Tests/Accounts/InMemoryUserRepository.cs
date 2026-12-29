@@ -51,6 +51,22 @@ internal sealed class InMemoryUserRepository : IUserRepository
         return Task.CompletedTask;
     }
 
+    public async Task AddCustomerWithUserAsync(
+        Customer customer, User user, CancellationToken cancellationToken = default)
+    {
+        await AddCustomerAsync(customer, cancellationToken);
+        user.CustomerId = customer.CustomerId;
+        try
+        {
+            await AddUserAsync(user, cancellationToken);
+        }
+        catch
+        {
+            _customers.RemoveAt(_customers.Count - 1);
+            throw;
+        }
+    }
+
     public Task<User?> GetUserAsync(Guid userId, CancellationToken cancellationToken = default) =>
         Task.FromResult(_users.Where(u => u.UserId == userId).Select(Copy).SingleOrDefault());
 

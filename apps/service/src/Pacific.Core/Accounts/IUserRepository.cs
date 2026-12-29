@@ -16,6 +16,12 @@ public interface IUserRepository
 
     Task AddUserAsync(User user, CancellationToken cancellationToken = default);
 
+    /// <summary>
+    /// Adds a new customer and its first user in one step, so that neither is stored without the
+    /// other. Sets the user's <see cref="User.CustomerId"/> to the new customer's.
+    /// </summary>
+    Task AddCustomerWithUserAsync(Customer customer, User user, CancellationToken cancellationToken = default);
+
     Task<User?> GetUserAsync(Guid userId, CancellationToken cancellationToken = default);
 
     /// <summary>Finds a user by name, matched as <see cref="User.NormalizeUserName"/> describes.</summary>
